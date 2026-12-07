@@ -3,6 +3,11 @@
 # 触发：push 与 pull_request 到 main。只做检查，不构建、不推送镜像
 # （镜像发布仍由 docker-publish.yml 在 v* tag 推送时负责）。
 # Go 与 Node 版本与 Dockerfile 基础镜像对齐：Go 1.26、Node 24。
+#
+# 结构：backend 与 frontend 是两个独立并行作业。后端测试失败时
+# 前端作业仍会照常跑并单独上报（v0.4.1 的单作业结构里 go test
+# 一失败，npm ci / typecheck / test / build 全被跳过，前端验证
+# 静默缺失——这正是 v0.4.1 CI 漏掉前端的原因）。
 
 name: CI
 
@@ -15,7 +20,7 @@ on:
       - main
 
 jobs:
-  test:
+  backend:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -25,13 +30,6 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: '1.26'
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: web/package-lock.json
 
       - name: gofmt
         run: |
@@ -49,6 +47,19 @@ jobs:
 
       - name: go test -race
         run: go test -race ./...
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
       - name: npm ci
         working-directory: web
