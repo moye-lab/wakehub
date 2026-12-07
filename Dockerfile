@@ -1,7 +1,7 @@
-# WakeHub v0.4.1 — 多阶段构建（前端 + Go + 最小运行时镜像）
+# WakeHub v0.4.2 — 多阶段构建（前端 + Go + 最小运行时镜像）
 #
 # 多架构构建（amd64 + arm64，用 buildx）：
-#   docker buildx build --platform linux/amd64,linux/arm64 -t wakehub:0.4.1 .
+#   docker buildx build --platform linux/amd64,linux/arm64 -t wakehub:0.4.2 .
 # GOARCH 取构建目标的 TARGETARCH（buildx 自动传入）；不用 buildx 时
 # 回退为构建机原生架构。golang/node/alpine 基础镜像均为多架构。
 #

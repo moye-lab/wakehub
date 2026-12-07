@@ -71,7 +71,7 @@ command -v docker >/dev/null 2>&1 || die "未找到 docker 命令"
 if docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx 'wakehub-agent-local'; then
     AGENT_IMAGE="$(docker inspect --format='{{.Config.Image}}' wakehub-agent-local 2>/dev/null || true)"
 fi
-[ -n "$AGENT_IMAGE" ] || AGENT_IMAGE="wakehub:0.4.1"
+[ -n "$AGENT_IMAGE" ] || AGENT_IMAGE="wakehub:0.4.2"
 
 if ! docker volume inspect "$OLD_VOL" >/dev/null 2>&1; then
     info "未发现旧卷 $OLD_VOL，视为全新安装：只创建新卷。"

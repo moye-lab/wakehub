@@ -1,11 +1,11 @@
 #!/bin/sh
-# WakeHub 单容器入口（v0.4.1）：同一容器内同时运行 Server 与本地 Agent。
+# WakeHub 单容器入口（v0.4.2）：同一容器内同时运行 Server 与本地 Agent。
 #
 # 用法（唯一推荐的单容器部署）：
 #   docker run -d --name=wakehub --restart unless-stopped --network host \
 #     --cap-add NET_RAW \
 #     -e WAKEHUB_ADMIN_PASSWORD=你的密码 \
-#     -v ./data:/app/data moyelab/wakehub:0.4.1
+#     -v ./data:/app/data moyelab/wakehub:0.4.2
 #
 # 权限模型（v0.3.1 改动，修 v0.3.0 的 bind mount 权限 bug）：
 #   入口本身以 root 启动：先把数据目录属主改成 wakehub(10001)、权限

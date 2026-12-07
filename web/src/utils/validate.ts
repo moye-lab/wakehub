@@ -76,10 +76,11 @@ function maskBits(mask: number): number {
   return mask === 0 ? 0 : (0xffffffff << (32 - mask)) >>> 0
 }
 
-/** 新密码强度（契约 §2.4）：≥8 位、不得与用户名相同、不得为已知占位值。 */
+/** 新密码强度（契约 §2.4）：≥8 位、不得与用户名相同、不得为已知占位值。
+ *  返回翻译键（forms.*），由调用方经 t() 渲染。 */
 export function passwordError(pw: string, username: string): string | null {
-  if (pw.length < 8) return '新密码长度至少 8 位'
-  if (pw === username) return '新密码不得与用户名相同'
-  if (pw === 'wakehub123') return '不得使用默认密码'
+  if (pw.length < 8) return 'forms.passwordTooShort'
+  if (pw === username) return 'forms.passwordSameAsUsername'
+  if (pw === 'wakehub123') return 'forms.passwordDefault'
   return null
 }

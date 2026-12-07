@@ -1,4 +1,4 @@
-# WakeHub v0.4.1
+# WakeHub v0.4.2
 
 **Self-hosted Wake-on-LAN & Remote Device Management Platform.**
 
@@ -94,7 +94,7 @@ own Agent** — packets do not cross subnets, VLANs, or the public internet.
 ## Quick Install (Single Container)
 
 ```bash
-docker pull moyelab/wakehub:0.4.1
+docker pull moyelab/wakehub:0.4.2
 docker run -d \
   --name=wakehub \
   --restart unless-stopped \
@@ -102,7 +102,7 @@ docker run -d \
   --cap-add NET_RAW \
   -e WAKEHUB_ADMIN_PASSWORD=your-password \
   -v ./data:/app/data \
-  moyelab/wakehub:0.4.1
+  moyelab/wakehub:0.4.2
 ```
 
 Open `http://<host-ip>:8080`, log in with the password above, and change

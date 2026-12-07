@@ -1,100 +1,100 @@
 <template>
   <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-xl font-bold">设备管理</h1>
-      <button class="btn-primary min-h-[44px]" @click="showForm = true">+ 新增设备</button>
+      <h1 class="text-xl font-bold">{{ t('devices.title') }}</h1>
+      <button class="btn-primary min-h-[44px]" @click="showForm = true">{{ t('devices.add') }}</button>
     </div>
 
     <!-- 搜索与筛选 -->
     <div class="card flex flex-wrap items-end gap-3 p-4">
       <label class="field min-w-52 flex-1">
-        <span>搜索（名称 / IP / MAC）</span>
+        <span>{{ t('devices.searchLabel') }}</span>
         <input
           v-model="devices.q"
           class="input"
-          placeholder="输入后回车或点查询"
+          :placeholder="t('devices.searchPlaceholder')"
           @keyup.enter="search"
         />
       </label>
       <label class="field">
-        <span>状态</span>
+        <span>{{ t('devices.statusFilterLabel') }}</span>
         <select v-model="devices.statusFilter" class="input" @change="search">
-          <option value="">全部</option>
-          <option value="online">在线</option>
-          <option value="offline">离线</option>
-          <option value="unknown">未知</option>
-          <option value="checking">检测中</option>
+          <option value="">{{ t('common.all') }}</option>
+          <option value="online">{{ t('common.online') }}</option>
+          <option value="offline">{{ t('common.offline') }}</option>
+          <option value="unknown">{{ t('common.unknown') }}</option>
+          <option value="checking">{{ t('devices.statusChecking') }}</option>
         </select>
       </label>
       <label class="field">
-        <span>Agent</span>
+        <span>{{ t('devices.agentFilterLabel') }}</span>
         <select v-model="devices.agentFilter" class="input" @change="search">
-          <option value="">全部</option>
+          <option value="">{{ t('common.all') }}</option>
           <option v-for="a in agents.items" :key="a.id" :value="a.id">{{ a.name }}</option>
         </select>
       </label>
       <label class="field">
-        <span>网络</span>
+        <span>{{ t('devices.networkFilterLabel') }}</span>
         <select v-model="devices.networkFilter" class="input" @change="search">
-          <option value="">全部</option>
+          <option value="">{{ t('common.all') }}</option>
           <option v-for="n in devices.networks" :key="n.id" :value="n.id">{{ formatNetworkLabel(n) }}</option>
         </select>
       </label>
-      <button class="btn-secondary min-h-[44px]" @click="search">查询</button>
+      <button class="btn-secondary min-h-[44px]" @click="search">{{ t('common.search') }}</button>
       <button
         class="btn-primary min-h-[44px]"
         :disabled="selected.size === 0 || batchBusy"
         @click="doBatchWake"
       >
-        批量唤醒选中 ({{ selected.size }})
+        {{ t('devices.batchWake', { count: selected.size }) }}
       </button>
     </div>
 
     <!-- 列表 -->
     <ErrorState v-if="devices.error && devices.items.length > 0" :message="devices.error" compact @retry="retry" />
     <div class="card overflow-hidden">
-      <div v-if="devices.loading" class="p-8 text-center text-sm text-slate-500">加载中…</div>
+      <div v-if="devices.loading" class="p-8 text-center text-sm text-slate-500">{{ t('common.loading') }}</div>
       <ErrorState v-else-if="devices.error && devices.items.length === 0" :message="devices.error" @retry="retry" />
       <EmptyState
         v-else-if="devices.items.length === 0"
-        title="暂无设备"
-        hint="点击右上角「新增设备」，或先到「局域网扫描」发现设备后导入。"
+        :title="t('devices.emptyTitle')"
+        :hint="t('devices.emptyHint')"
         icon="🖥️"
       />
       <div v-else class="device-table-wrap overflow-x-auto">
         <table class="w-full min-w-[960px] text-left text-sm">
           <thead class="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/60">
             <tr>
-              <th class="px-3 py-3"><input v-model="selectAll" type="checkbox" class="h-5 w-5 accent-blue-600" aria-label="全选" /></th>
-              <th class="px-3 py-3">设备</th>
-              <th class="px-3 py-3">MAC / IP</th>
-              <th class="px-3 py-3">Agent</th>
-              <th class="px-3 py-3">网络</th>
-              <th class="px-3 py-3">状态</th>
-              <th class="px-3 py-3">最后检测</th>
-              <th class="px-3 py-3 text-right">操作</th>
+              <th class="px-3 py-3"><input v-model="selectAll" type="checkbox" class="h-5 w-5 accent-blue-600" :aria-label="t('devices.selectAll')" /></th>
+              <th class="px-3 py-3">{{ t('devices.colDevice') }}</th>
+              <th class="px-3 py-3">{{ t('devices.colMacIp') }}</th>
+              <th class="px-3 py-3">{{ t('devices.colAgent') }}</th>
+              <th class="px-3 py-3">{{ t('devices.colNetwork') }}</th>
+              <th class="px-3 py-3">{{ t('devices.colStatus') }}</th>
+              <th class="px-3 py-3">{{ t('devices.colLastChecked') }}</th>
+              <th class="px-3 py-3 text-right">{{ t('devices.colActions') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="d in devices.items" :key="d.id" class="border-b border-slate-100 last:border-0 dark:border-slate-800">
-              <td class="px-3 py-3"><input :checked="selected.has(d.id)" type="checkbox" class="h-5 w-5 accent-blue-600" :aria-label="`选中 ${d.name}`" @change="toggleSelect(d.id)" /></td>
+              <td class="px-3 py-3"><input :checked="selected.has(d.id)" type="checkbox" class="h-5 w-5 accent-blue-600" :aria-label="t('devices.selectDevice', { name: d.name })" @change="toggleSelect(d.id)" /></td>
               <td class="px-3 py-3">
                 <div class="font-medium">{{ d.name }}</div>
                 <div class="text-xs text-slate-500 dark:text-slate-400">
-                  {{ deviceTypeLabel(d.device_type) }} · {{ d.enabled === false ? '已禁用' : '已启用' }}
+                  {{ deviceTypeLabel(d.device_type) }} · {{ d.enabled === false ? t('devices.disabled') : t('devices.enabled') }}
                   <span v-if="d.remark">· {{ d.remark }}</span>
                 </div>
               </td>
               <td class="px-3 py-3 font-mono text-xs">
                 <div class="break-all">{{ d.mac }}</div>
-                <div class="text-slate-500 dark:text-slate-400">{{ d.ip || '未配置' }}（端口 {{ d.wol_port }}）</div>
+                <div class="text-slate-500 dark:text-slate-400">{{ d.ip || t('devices.notConfigured') }}{{ t('devices.port', { port: d.wol_port }) }}</div>
               </td>
               <td class="px-3 py-3 text-xs">
                 <span v-if="agentById(d.agent_id)">{{ agentById(d.agent_id)?.name }}</span>
-                <span v-else class="text-amber-600 dark:text-amber-400">未分配 Agent</span>
+                <span v-else class="text-amber-600 dark:text-amber-400">{{ t('devices.noAgent') }}</span>
               </td>
               <td class="px-3 py-3 text-xs">
-                <div>{{ devices.networkById(d.network_id)?.name || '默认网络' }}</div>
+                <div>{{ devices.networkById(d.network_id)?.name || t('devices.defaultNetwork') }}</div>
                 <div v-if="devices.networkById(d.network_id)?.cidr && devices.networkById(d.network_id)?.cidr !== devices.networkById(d.network_id)?.name" class="font-mono text-slate-500 dark:text-slate-400">{{ devices.networkById(d.network_id)?.cidr }}</div>
               </td>
               <td class="px-3 py-3">
@@ -109,25 +109,25 @@
               </td>
               <td class="px-3 py-3">
                 <div class="flex flex-wrap justify-end gap-1.5">
-                  <button class="btn-primary min-h-[44px] px-3" :disabled="devices.busyIds.has(d.id) || d.enabled === false" @click="wake(d)">唤醒</button>
-                  <button class="btn-secondary min-h-[44px] px-3" :disabled="devices.busyIds.has(d.id) || devices.checkingIds.has(d.id)" @click="check(d)">检测</button>
+                  <button class="btn-primary min-h-[44px] px-3" :disabled="devices.busyIds.has(d.id) || d.enabled === false" @click="wake(d)">{{ t('devices.wake') }}</button>
+                  <button class="btn-secondary min-h-[44px] px-3" :disabled="devices.busyIds.has(d.id) || devices.checkingIds.has(d.id)" @click="check(d)">{{ t('devices.check') }}</button>
                   <button
                     v-if="d.sleep_type === 'http_sol' || d.sleep_type === 'ssh'"
                     class="btn-secondary min-h-[44px] px-3"
                     :disabled="devices.busyIds.has(d.id)"
                     @click="sleep(d)"
                   >
-                    睡眠
+                    {{ t('devices.sleep') }}
                   </button>
                   <button
                     v-if="d.sleep_type === 'ssh' && d.ssh_password_set"
                     class="btn-secondary min-h-[44px] px-3"
                     @click="openTerminal(d)"
                   >
-                    终端
+                    {{ t('devices.terminal') }}
                   </button>
-                  <button class="btn-secondary min-h-[44px] px-3" @click="edit(d)">编辑</button>
-                  <button class="btn-danger min-h-[44px] px-3" @click="remove(d)">删除</button>
+                  <button class="btn-secondary min-h-[44px] px-3" @click="edit(d)">{{ t('common.edit') }}</button>
+                  <button class="btn-danger min-h-[44px] px-3" @click="remove(d)">{{ t('common.delete') }}</button>
                 </div>
               </td>
             </tr>
@@ -137,17 +137,17 @@
       <div v-if="!devices.loading && devices.items.length > 0" class="device-mobile-list">
         <article v-for="d in devices.items" :key="`mobile-${d.id}`" class="device-mobile-card">
           <div class="device-mobile-head">
-            <input :checked="selected.has(d.id)" type="checkbox" class="h-5 w-5 accent-blue-600" :aria-label="`选中 ${d.name}`" @change="toggleSelect(d.id)" />
-            <div class="device-mobile-identity"><strong>{{ d.name }}</strong><small>{{ deviceTypeLabel(d.device_type) }} · {{ d.enabled === false ? '已禁用' : '已启用' }}</small></div>
+            <input :checked="selected.has(d.id)" type="checkbox" class="h-5 w-5 accent-blue-600" :aria-label="t('devices.selectDevice', { name: d.name })" @change="toggleSelect(d.id)" />
+            <div class="device-mobile-identity"><strong>{{ d.name }}</strong><small>{{ deviceTypeLabel(d.device_type) }} · {{ d.enabled === false ? t('devices.disabled') : t('devices.enabled') }}</small></div>
             <StatusBadge :tone="statusTone(d.status)" :label="statusLabel(d.status)" />
           </div>
-          <div class="device-mobile-meta"><span>IP <strong>{{ d.ip || '未配置' }}</strong></span><span>MAC <strong>{{ d.mac }}</strong></span></div>
-          <div class="device-mobile-meta"><span>Agent <strong>{{ agentById(d.agent_id)?.name || '未分配' }}</strong></span><span>检测 <strong>{{ formatTimeShort(d.last_checked_at) }}</strong></span></div>
-          <div class="device-mobile-meta"><span>网络 <strong>{{ devices.networkById(d.network_id)?.name || '默认网络' }}</strong></span><span v-if="devices.networkById(d.network_id)?.cidr && devices.networkById(d.network_id)?.cidr !== devices.networkById(d.network_id)?.name">网段 <strong>{{ devices.networkById(d.network_id)?.cidr }}</strong></span></div>
+          <div class="device-mobile-meta"><span>IP <strong>{{ d.ip || t('devices.notConfigured') }}</strong></span><span>MAC <strong>{{ d.mac }}</strong></span></div>
+          <div class="device-mobile-meta"><span>Agent <strong>{{ agentById(d.agent_id)?.name || t('devices.unassigned') }}</strong></span><span>{{ t('devices.checkedLabel') }} <strong>{{ formatTimeShort(d.last_checked_at) }}</strong></span></div>
+          <div class="device-mobile-meta"><span>{{ t('devices.colNetwork') }} <strong>{{ devices.networkById(d.network_id)?.name || t('devices.defaultNetwork') }}</strong></span><span v-if="devices.networkById(d.network_id)?.cidr && devices.networkById(d.network_id)?.cidr !== devices.networkById(d.network_id)?.name">{{ t('devices.networkSegment') }} <strong>{{ devices.networkById(d.network_id)?.cidr }}</strong></span></div>
           <div v-if="d.last_status_error" class="device-mobile-error">{{ d.last_status_error }}</div>
           <div class="device-mobile-actions">
-            <button class="btn-primary" :disabled="devices.busyIds.has(d.id) || d.enabled === false" @click="wake(d)">⚡ 唤醒设备</button>
-            <details class="device-more-actions"><summary aria-label="更多设备操作">•••</summary><div class="device-more-menu"><button @click="check(d)">检测状态</button><button v-if="d.sleep_type === 'http_sol' || d.sleep_type === 'ssh'" @click="sleep(d)">睡眠</button><button v-if="d.sleep_type === 'ssh' && d.ssh_password_set" @click="openTerminal(d)">终端</button><button @click="edit(d)">编辑</button><button class="danger-text" @click="remove(d)">删除</button></div></details>
+            <button class="btn-primary" :disabled="devices.busyIds.has(d.id) || d.enabled === false" @click="wake(d)">{{ t('devices.wakeDevice') }}</button>
+            <details class="device-more-actions"><summary :aria-label="t('devices.moreActions')">•••</summary><div class="device-more-menu"><button @click="check(d)">{{ t('devices.checkStatus') }}</button><button v-if="d.sleep_type === 'http_sol' || d.sleep_type === 'ssh'" @click="sleep(d)">{{ t('devices.sleep') }}</button><button v-if="d.sleep_type === 'ssh' && d.ssh_password_set" @click="openTerminal(d)">{{ t('devices.terminal') }}</button><button @click="edit(d)">{{ t('common.edit') }}</button><button class="danger-text" @click="remove(d)">{{ t('common.delete') }}</button></div></details>
           </div>
         </article>
       </div>
@@ -165,7 +165,7 @@
     <!-- 唤醒回检选项 -->
     <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
       <input v-model="verifyWake" type="checkbox" class="h-5 w-5 accent-blue-600" />
-      唤醒后回检设备是否上线（30 秒内轮询检测；魔术包“已发送”不等于“已启动”）
+      {{ t('devices.verifyWake') }}
     </label>
 
     <DeviceForm v-if="showForm" :editing="editingDevice" @close="closeForm" @saved="onSaved" />
@@ -174,13 +174,11 @@
     <div v-if="devices.lastBatch" class="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 sm:items-center sm:p-4" @click.self="devices.lastBatch = null">
       <div role="dialog" aria-modal="true" class="card max-h-[92vh] w-full max-w-xl overflow-y-auto p-5">
         <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold">批量唤醒结果</h2>
-          <button class="btn-ghost min-h-[44px] min-w-[44px]" @click="devices.lastBatch = null" aria-label="关闭">✕</button>
+          <h2 class="text-lg font-semibold">{{ t('devices.batchResultTitle') }}</h2>
+          <button class="btn-ghost min-h-[44px] min-w-[44px]" @click="devices.lastBatch = null" :aria-label="t('common.close')">✕</button>
         </div>
         <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
-          共 {{ devices.lastBatch.total }} 台 · 已发送 {{ devices.lastBatch.success }} ·
-          失败 {{ devices.lastBatch.failed }} · 跳过 {{ devices.lastBatch.skipped }} ·
-          耗时 {{ formatDurationMs(devices.lastBatch.duration_ms) }}
+          {{ t('devices.batchResultSummary', { total: devices.lastBatch.total, success: devices.lastBatch.success, failed: devices.lastBatch.failed, skipped: devices.lastBatch.skipped, duration: formatDurationMs(devices.lastBatch.duration_ms) }) }}
         </p>
         <ul class="mt-4 space-y-2 text-sm">
           <li
@@ -195,7 +193,7 @@
             </span>
             <StatusBadge
               :tone="r.status === 'sent' ? 'green' : r.status === 'failed' ? 'red' : 'gray'"
-              :label="r.status === 'sent' ? `已发送${r.boot_status === 'online' ? ' · 已上线' : r.boot_status === 'timeout' ? ' · 未上线' : ''}` : r.status === 'failed' ? '失败' : '跳过'"
+              :label="r.status === 'sent' ? (r.boot_status === 'online' ? t('devices.batchSentOnline') : r.boot_status === 'timeout' ? t('devices.batchSentTimeout') : t('devices.batchSent')) : r.status === 'failed' ? t('devices.batchFailed') : t('devices.batchSkipped')"
             />
           </li>
         </ul>
@@ -213,6 +211,7 @@ import EmptyState from '../components/EmptyState.vue'
 import ErrorState from '../components/ErrorState.vue'
 import Pagination from '../components/Pagination.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import { t } from '../locales'
 import { useAgentsStore } from '../stores/agents'
 import { useDevicesStore } from '../stores/devices'
 import { useUiStore } from '../stores/ui'
@@ -236,8 +235,9 @@ const selectAll = computed({
   },
 })
 
-function deviceTypeLabel(t: string): string {
-  return DEVICE_TYPES.find((x) => x.value === t)?.label ?? '其他'
+function deviceTypeLabel(type: string): string {
+  const found = DEVICE_TYPES.find((x) => x.value === type)
+  return found ? t(found.labelKey) : t('devices.typeOther')
 }
 
 const STATUS_TONE: Record<string, 'green' | 'red' | 'amber' | 'gray'> = {
@@ -246,17 +246,17 @@ const STATUS_TONE: Record<string, 'green' | 'red' | 'amber' | 'gray'> = {
   unknown: 'gray',
   checking: 'amber',
 }
-const STATUS_LABEL: Record<string, string> = {
-  online: '在线',
-  offline: '离线',
-  unknown: '未知',
-  checking: '检测中',
-}
 function statusTone(s: string) {
   return STATUS_TONE[s] ?? 'gray'
 }
 function statusLabel(s: string) {
-  return STATUS_LABEL[s] ?? s
+  switch (s) {
+    case 'online': return t('common.online')
+    case 'offline': return t('common.offline')
+    case 'unknown': return t('common.unknown')
+    case 'checking': return t('devices.statusChecking')
+    default: return s
+  }
 }
 function agentById(id: string) {
   return agents.items.find((a) => a.id === id)
@@ -307,39 +307,39 @@ async function wake(d: Device) {
   try {
     const res = await devices.wake(d.id, verifyWake.value)
     if (verifyWake.value) {
-      if (res.boot_status === 'online') ui.toast(`${d.name} 魔术包已发送，设备已上线`, 'success')
-      else if (res.boot_status === 'timeout') ui.toast(`${d.name} 魔术包已发送，但 30 秒内未检测到设备上线`, 'info')
-      else ui.toast(`${d.name} 魔术包已发送`, 'success')
+      if (res.boot_status === 'online') ui.toast(t('devices.wakeSentOnline', { name: d.name }), 'success')
+      else if (res.boot_status === 'timeout') ui.toast(t('devices.wakeSentTimeout', { name: d.name }), 'info')
+      else ui.toast(t('devices.wakeSent', { name: d.name }), 'success')
     } else {
-      ui.toast(`${d.name} 魔术包已发送（未回检启动状态）`, 'success')
+      ui.toast(t('devices.wakeSentNoVerify', { name: d.name }), 'success')
     }
   } catch (e) {
-    ui.toast(e instanceof ApiError ? e.message : '唤醒失败', 'error')
+    ui.toast(e instanceof ApiError ? e.message : t('devices.wakeFailed'), 'error')
   }
 }
 
 async function check(d: Device) {
   try {
     const res = await devices.check(d.id)
-    ui.toast(`${d.name} 检测结果：${statusLabel(res.state)}${res.error_reason ? `（${res.error_reason}）` : `（${res.latency_ms}ms）`}`, res.state === 'online' ? 'success' : 'info')
+    ui.toast(t('devices.checkResult', { name: d.name, state: statusLabel(res.state), detail: res.error_reason ? res.error_reason : `${res.latency_ms}ms` }), res.state === 'online' ? 'success' : 'info')
   } catch (e) {
-    ui.toast(e instanceof ApiError ? e.message : '检测失败', 'error')
+    ui.toast(e instanceof ApiError ? e.message : t('devices.checkFailed'), 'error')
   }
 }
 
 async function sleep(d: Device) {
   const ok = await ui.confirm({
-    title: '远程睡眠 / 关机',
-    message: `将向 ${d.name}（${d.ip || d.mac}）发送远程关机指令，设备将关机或进入睡眠，确认继续吗？`,
-    confirmLabel: '确认发送',
+    title: t('devices.sleepTitle'),
+    message: t('devices.sleepMessage', { name: d.name, address: d.ip || d.mac }),
+    confirmLabel: t('devices.sleepConfirm'),
     danger: true,
   })
   if (!ok) return
   try {
     await devices.sleep(d.id, 'shutdown')
-    ui.toast(`${d.name} 关机指令已发送`, 'success')
+    ui.toast(t('devices.sleepSent', { name: d.name }), 'success')
   } catch (e) {
-    ui.toast(e instanceof ApiError ? e.message : '睡眠指令失败', 'error')
+    ui.toast(e instanceof ApiError ? e.message : t('devices.sleepFailed'), 'error')
   }
 }
 
@@ -349,17 +349,17 @@ function openTerminal(d: Device) {
 
 async function remove(d: Device) {
   const ok = await ui.confirm({
-    title: '删除设备',
-    message: `确认删除设备 ${d.name}（${d.mac}）吗？删除后不可恢复。`,
-    confirmLabel: '确认删除',
+    title: t('devices.deleteTitle'),
+    message: t('devices.deleteMessage', { name: d.name, mac: d.mac }),
+    confirmLabel: t('common.confirmDelete'),
     danger: true,
   })
   if (!ok) return
   try {
     await devices.remove(d.id)
-    ui.toast('设备已删除', 'success')
+    ui.toast(t('devices.deleted'), 'success')
   } catch (e) {
-    ui.toast(e instanceof ApiError ? e.message : '删除失败', 'error')
+    ui.toast(e instanceof ApiError ? e.message : t('devices.deleteFailed'), 'error')
   }
 }
 
@@ -368,10 +368,10 @@ async function doBatchWake() {
   batchBusy.value = true
   try {
     const res = await devices.batchWake([...selected.value], verifyWake.value)
-    ui.toast(`批量唤醒执行完毕：已发送 ${res.success} / 失败 ${res.failed} / 跳过 ${res.skipped}`, 'success')
+    ui.toast(t('devices.batchDone', { success: res.success, failed: res.failed, skipped: res.skipped }), 'success')
     selected.value = new Set()
   } catch (e) {
-    ui.toast(e instanceof ApiError ? e.message : '批量唤醒失败', 'error')
+    ui.toast(e instanceof ApiError ? e.message : t('devices.batchWakeFailed'), 'error')
   } finally {
     batchBusy.value = false
   }

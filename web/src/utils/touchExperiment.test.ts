@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { setLocale } from '../locales'
 import { formatViewportDebug, hasViewportDebug, parseTouchExperiment } from './touchExperiment'
 
 describe('parseTouchExperiment', () => {
@@ -41,6 +42,9 @@ describe('hasViewportDebug', () => {
 })
 
 describe('formatViewportDebug', () => {
+  // 调试条文案走 t()：断言前固定回 zh-CN，不依赖环境默认语言。
+  beforeEach(() => { setLocale('zh-CN') })
+
   it('键盘弹起 + A 方案', () => {
     expect(formatViewportDebug(12, 560, 852, true, 'a')).toBe('top=12 h=560 in=852 kb=开 touch=A')
   })

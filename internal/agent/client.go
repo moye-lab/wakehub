@@ -23,7 +23,7 @@ import (
 )
 
 // agentVersion 是本 Agent 上报的版本号（握手头 X-Agent-Version）。
-const agentVersion = "0.4.1"
+const agentVersion = "0.4.2"
 
 // 重连与心跳常量（契约 §3.5）。
 const (

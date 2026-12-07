@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { reactive, ref } from 'vue'
 import { api } from '../api'
 import { ApiError, type Page, type Schedule, type TaskRun } from '../api/types'
+import { t } from '../locales'
 
 export const useTasksStore = defineStore('tasks', () => {
   const items = ref<Schedule[]>([])
@@ -28,7 +29,7 @@ export const useTasksStore = defineStore('tasks', () => {
       total.value = data.total
       page.value = data.page
     } catch (e) {
-      error.value = e instanceof ApiError ? e.message : '加载定时任务失败'
+      error.value = e instanceof ApiError ? e.message : t('tasks.loadFailed')
     } finally {
       loading.value = false
     }
@@ -83,7 +84,7 @@ export const useTasksStore = defineStore('tasks', () => {
     try {
       runs.value = await api.listTaskRuns(task.id, p, 50)
     } catch (e) {
-      runsError.value = e instanceof ApiError ? e.message : '加载运行记录失败'
+      runsError.value = e instanceof ApiError ? e.message : t('tasks.loadRunsFailed')
     } finally {
       runsLoading.value = false
     }

@@ -1,4 +1,4 @@
-# WakeHub v0.4.1 — server + local agent（host 网络）
+# WakeHub v0.4.2 — server + local agent（host 网络）
 #
 # 用法：先跑 `bash install.sh` 生成 .env（随机密钥 + 显式网段），再
 # 按模式启动（见下）。不要跳过 install.sh 直接 up：密钥类变量
@@ -46,7 +46,7 @@ services:
         # 构建源（v0.2.9 问题 17）：.env 里可覆盖，不写时用 Dockerfile 默认值。
         NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
         GOPROXY: ${GOPROXY:-https://goproxy.cn,direct}
-    image: wakehub:0.4.1
+    image: wakehub:0.4.2
     container_name: wakehub-server
     restart: unless-stopped
     # v0.3.1：镜像默认以 root 启动（单容器入口修数据卷属主用），
@@ -108,7 +108,7 @@ services:
       args:
         NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
         GOPROXY: ${GOPROXY:-https://goproxy.cn,direct}
-    image: wakehub:0.4.1
+    image: wakehub:0.4.2
     container_name: wakehub-agent-local
     restart: unless-stopped
     # v0.3.1：镜像默认以 root 启动，compose 服务显式跑成 wakehub(10001)，

@@ -6,6 +6,15 @@
 # 产物：moyelab/wakehub:<版本>、moyelab/wakehub:<主.次>、moyelab/wakehub:latest，
 # 均为 linux/amd64 + linux/arm64 双架构。
 #
+# 发布门禁（v0.4.1 教训）：ci.yml 只在 push/PR 到 main 时触发，tag
+# 推送不触发它；v0.4.1 的 CI 又在 go test 失败后直接 abort，npm 步骤
+# 从未跑过，而 docker-publish.yml 完全独立、照常发布了镜像。
+# 因此本工作流自带测试门禁：test-backend 与 test-frontend 两个作业
+# 先跑，build 作业 needs 它们——任一测试失败，两个架构的构建都不会
+# 启动；manifest 作业 needs build，两个架构构建都成功后才合并清单。
+# 顺序由 GitHub Actions 的 needs 语义保证（被依赖作业失败时依赖
+# 作业直接跳过，不存在竞态），不是靠并行触发的时序巧合。
+#
 # 构建方式（v0.4.0 修）：矩阵构建，amd64 跑 ubuntu-latest、arm64 跑
 # ubuntu-24.04-arm 原生 runner，不用 QEMU 模拟（QEMU 下 Go/Vite 编译
 # 慢 5-10 倍，v0.4.0 构建曾卡 2 小时以上）。各平台先推平台专属临时
@@ -26,7 +35,65 @@ on:
       - 'v*'
 
 jobs:
+  test-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+
+      - name: gofmt
+        run: |
+          out="$(gofmt -l .)"
+          if [ -n "$out" ]; then
+            echo "::error::gofmt 发现未格式化文件：$out"
+            exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test
+        run: go test ./...
+
+      - name: go test -race
+        run: go test -race ./...
+
+  test-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: npm ci
+        working-directory: web
+        run: npm ci
+
+      - name: typecheck
+        working-directory: web
+        run: npm run typecheck
+
+      - name: npm test
+        working-directory: web
+        run: npm test
+
+      - name: npm run build
+        working-directory: web
+        run: npm run build
+
   build:
+    needs: [test-backend, test-frontend]
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false

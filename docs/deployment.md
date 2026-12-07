@@ -1,15 +1,15 @@
-# WakeHub 部署文档（v0.4.1）
+# WakeHub 部署文档（v0.4.2）
 
 ## 部署方式
 
 ### 便捷部署：单容器（v0.3.1 起）
 
-直接拉取已发布镜像（`moyelab/wakehub:0.4.1`）；如需从源码本地构建，
+直接拉取已发布镜像（`moyelab/wakehub:0.4.2`）；如需从源码本地构建，
 先 `git clone https://github.com/moye-lab/wakehub.git && cd wakehub`，
-再 `docker build --build-arg GOPROXY=https://goproxy.cn,direct -t wakehub:0.4.1 .`：
+再 `docker build --build-arg GOPROXY=https://goproxy.cn,direct -t wakehub:0.4.2 .`：
 
 ```bash
-docker pull moyelab/wakehub:0.4.1
+docker pull moyelab/wakehub:0.4.2
 docker run -d \
   --name=wakehub \
   --restart unless-stopped \
@@ -17,7 +17,7 @@ docker run -d \
   --cap-add NET_RAW \
   -e WAKEHUB_ADMIN_PASSWORD=你的密码 \
   -v ./data:/app/data \
-  moyelab/wakehub:0.4.1
+  moyelab/wakehub:0.4.2
 ```
 
 不跑任何脚本。镜像默认入口是 `docker-entrypoint.sh`，同一容器内同时
@@ -116,7 +116,7 @@ Dockerfile 是多架构的（`golang` / `node` / `alpine` 基础镜像均为多�
 `GOARCH` 取 buildx 的 `TARGETARCH`）：
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -t wakehub:0.4.1 .
+docker buildx build --platform linux/amd64,linux/arm64 -t wakehub:0.4.2 .
 ```
 
 arm64 机器上直接 `docker compose --profile server --profile agent up -d --build` 即可（本机构建目标架构）。
@@ -197,7 +197,7 @@ bash scripts/backup.sh restore <备份包> [--include-env] [--include-secrets] [
 - 命名卷备份/恢复需要一个一次性 helper 容器：优先用现有的
   `wakehub-agent-local` / `wakehub-server` 容器镜像，容器都不存在时
   （如刚执行过 `docker compose down`）回落到本地已有的
-  `wakehub:0.4.1` 镜像；本地也没有该镜像时请先 `up` 再备份/恢复。
+  `wakehub:0.4.2` 镜像；本地也没有该镜像时请先 `up` 再备份/恢复。
 - 建议：升级前、改配置前各备一次；备份包内含数据库与密钥，请妥善保管。
 
 ## 反向代理与 TLS

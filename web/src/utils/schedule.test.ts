@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACTION_OPTIONS, actionLabel, buildScheduleBody, nextRunOnce } from './schedule'
+import { actionLabel, buildScheduleBody, getActionOptions, nextRunOnce } from './schedule'
 
 const base = {
   name: '午夜关机',
@@ -15,8 +15,9 @@ const base = {
 
 describe('定时任务动作', () => {
   it('动作选项含唤醒与睡眠（关机）', () => {
-    expect(ACTION_OPTIONS.map((a) => a.value)).toEqual(['wake', 'sleep'])
-    expect(ACTION_OPTIONS.find((a) => a.value === 'sleep')?.label).toBe('睡眠（关机）')
+    const options = getActionOptions()
+    expect(options.map((a) => a.value)).toEqual(['wake', 'sleep'])
+    expect(options.find((a) => a.value === 'sleep')?.label).toBe('睡眠（关机）')
   })
 
   it('sleep 原样透传到请求体', () => {

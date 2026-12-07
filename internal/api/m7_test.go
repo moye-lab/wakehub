@@ -31,7 +31,7 @@ func TestHealthEndpoint(t *testing.T) {
 	if data["status"] != "ok" {
 		t.Errorf("status 应为 ok，got %v", data["status"])
 	}
-	if data["version"] != "0.4.1" {
+	if data["version"] != "0.4.2" {
 		t.Errorf("version 应为 0.3.3，got %v", data["version"])
 	}
 	if data["db"] != "ok" {

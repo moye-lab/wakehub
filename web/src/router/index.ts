@@ -1,16 +1,17 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { t } from '../locales'
 import { useAuthStore } from '../stores/auth'
 
 const routes: RouteRecordRaw[] = [
-  { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { public: true, title: '登录' } },
-  { path: '/', name: 'dashboard', component: () => import('../views/DashboardView.vue'), meta: { title: '仪表盘' } },
-  { path: '/devices', name: 'devices', component: () => import('../views/DevicesView.vue'), meta: { title: '设备管理' } },
-  { path: '/devices/:id/terminal', name: 'terminal', component: () => import('../views/TerminalView.vue'), meta: { title: 'SSH 终端' } },
-  { path: '/agents', name: 'agents', component: () => import('../views/AgentsView.vue'), meta: { title: 'Agent 节点' } },
-  { path: '/tasks', name: 'tasks', component: () => import('../views/TasksView.vue'), meta: { title: '定时任务' } },
-  { path: '/scan', name: 'scan', component: () => import('../views/ScanView.vue'), meta: { title: '局域网扫描' } },
-  { path: '/logs', name: 'logs', component: () => import('../views/LogsView.vue'), meta: { title: '操作日志' } },
-  { path: '/settings', name: 'settings', component: () => import('../views/SettingsView.vue'), meta: { title: '设置' } },
+  { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { public: true, titleKey: 'nav.login' } },
+  { path: '/', name: 'dashboard', component: () => import('../views/DashboardView.vue'), meta: { titleKey: 'nav.dashboard' } },
+  { path: '/devices', name: 'devices', component: () => import('../views/DevicesView.vue'), meta: { titleKey: 'nav.devices' } },
+  { path: '/devices/:id/terminal', name: 'terminal', component: () => import('../views/TerminalView.vue'), meta: { titleKey: 'nav.terminal' } },
+  { path: '/agents', name: 'agents', component: () => import('../views/AgentsView.vue'), meta: { titleKey: 'nav.agents' } },
+  { path: '/tasks', name: 'tasks', component: () => import('../views/TasksView.vue'), meta: { titleKey: 'nav.tasks' } },
+  { path: '/scan', name: 'scan', component: () => import('../views/ScanView.vue'), meta: { titleKey: 'nav.scan' } },
+  { path: '/logs', name: 'logs', component: () => import('../views/LogsView.vue'), meta: { titleKey: 'nav.logs' } },
+  { path: '/settings', name: 'settings', component: () => import('../views/SettingsView.vue'), meta: { titleKey: 'nav.settings' } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
@@ -28,18 +29,18 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  const title = (to.meta.title as string) ?? 'WakeHub'
-  document.title = `${title} - WakeHub`
+  const key = to.meta.titleKey as string | undefined
+  document.title = key ? `${t(key)} - WakeHub` : 'WakeHub'
 })
 
 export const NAV_ITEMS = [
-  { name: 'dashboard', label: '仪表盘', icon: '🏠', path: '/' },
-  { name: 'devices', label: '设备', icon: '🖥️', path: '/devices' },
-  { name: 'scan', label: '扫描', icon: '🔍', path: '/scan' },
-  { name: 'tasks', label: '任务', icon: '⏰', path: '/tasks' },
-  { name: 'agents', label: '节点', icon: '📡', path: '/agents' },
-  { name: 'logs', label: '日志', icon: '📋', path: '/logs' },
-  { name: 'settings', label: '设置', icon: '⚙️', path: '/settings' },
+  { name: 'dashboard', labelKey: 'nav.dashboard', icon: '🏠', path: '/' },
+  { name: 'devices', labelKey: 'nav.devices', icon: '🖥️', path: '/devices' },
+  { name: 'scan', labelKey: 'nav.scan', icon: '🔍', path: '/scan' },
+  { name: 'tasks', labelKey: 'nav.tasks', icon: '⏰', path: '/tasks' },
+  { name: 'agents', labelKey: 'nav.agents', icon: '📡', path: '/agents' },
+  { name: 'logs', labelKey: 'nav.logs', icon: '📋', path: '/logs' },
+  { name: 'settings', labelKey: 'nav.settings', icon: '⚙️', path: '/settings' },
 ] as const
 
 /** 移动端底部导航只放 5 项，其余收进“更多”。 */
@@ -48,5 +49,5 @@ export const MOBILE_NAV = [
   NAV_ITEMS[1],
   NAV_ITEMS[2],
   NAV_ITEMS[3],
-  { name: 'more', label: '更多', icon: '⋯', path: '' },
+  { name: 'more', labelKey: 'nav.more', icon: '⋯', path: '' },
 ] as const

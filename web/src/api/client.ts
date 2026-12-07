@@ -4,6 +4,7 @@
 // - 响应信封 {code, message, data, warnings?}；code 等于 HTTP 状态码。
 // - 错误处理（F-N4）：非 JSON 错误体不再抛 SyntaxError，
 //   而是按状态码给可读文案；结构化字段错误（§1.2）原样带回。
+import { t } from '../locales'
 import { ApiError, type Envelope, type FieldError } from './types'
 
 export type UnauthorizedHandler = () => void
@@ -37,7 +38,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     resp = await fetch(path, init)
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e
-    throw new ApiError('网络请求失败，请检查服务端是否可达', 0, 'network_error')
+    throw new ApiError(t('errors.networkFailed'), 0, 'network_error')
   }
 
   const text = await resp.text()
@@ -49,20 +50,20 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
       // 后端返回了非 JSON（如网关 502 页面）：不要丢信息，
       // 把 HTTP 状态与原始片段放进错误文案（F-N4）。
       if (!resp.ok) {
-        throw new ApiError(`请求失败（HTTP ${resp.status}）：${text.slice(0, 120)}`, resp.status)
+        throw new ApiError(t('errors.requestFailedWithBody', { status: resp.status, text: text.slice(0, 120) }), resp.status)
       }
-      throw new ApiError('服务端返回了无法解析的响应', resp.status)
+      throw new ApiError(t('errors.unparsableResponse'), resp.status)
     }
   }
 
   if (resp.status === 401) {
     onUnauthorized?.()
-    throw new ApiError(json?.message || '未登录或登录已过期', 401, 401)
+    throw new ApiError(json?.message || t('errors.sessionExpired'), 401, 401)
   }
   if (!resp.ok || (json && json.code !== 0)) {
     const status = resp.status
     const code = json?.code ?? status
-    const message = json?.message || `请求失败（HTTP ${status}）`
+    const message = json?.message || t('errors.requestFailed', { status })
     let errors: FieldError[] = []
     if (json && json.data && typeof json.data === 'object') {
       const d = json.data as { errors?: FieldError[] }
@@ -71,7 +72,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     if (status === 429) {
       const retryAfter = resp.headers.get('Retry-After')
       throw new ApiError(
-        retryAfter ? `${message}，请 ${retryAfter} 秒后再试` : message,
+        retryAfter ? message + t('errors.retryAfterSuffix', { seconds: retryAfter }) : message,
         status,
         code,
         errors,
@@ -102,10 +103,10 @@ export async function apiFetchWithWarnings<T>(
   const json = text ? (JSON.parse(text) as Envelope<T>) : null
   if (resp.status === 401) {
     onUnauthorized?.()
-    throw new ApiError(json?.message || '未登录或登录已过期', 401, 401)
+    throw new ApiError(json?.message || t('errors.sessionExpired'), 401, 401)
   }
   if (!resp.ok || (json && json.code !== 0)) {
-    const message = json?.message || `请求失败（HTTP ${resp.status}）`
+    const message = json?.message || t('errors.requestFailed', { status: resp.status })
     let errors: FieldError[] = []
     if (json && json.data && typeof json.data === 'object') {
       const d = json.data as unknown as { errors?: FieldError[] }

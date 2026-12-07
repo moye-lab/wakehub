@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -614,6 +615,55 @@ func TestScanEndToEndWithFakeAgent(t *testing.T) {
 	}
 }
 
+// TestFakeAgentHandlesTasksConcurrently 是 CI 2026-12-07 run
+// 47768837525 的回归测试：fakeAgent 必须与真实 Agent 一致地并发
+// 执行任务，而非串行处理。串行时 6 条 300ms 任务需约 1800ms，
+// 并发时约 300ms；若退化回串行，本测试在 900ms 阈值处失败。
+// 同时串行的 fakeAgent 会让 TestScanEndToEndWithFakeAgent 在 dial
+// 超时 250ms 的环境（GitHub runner）下 254 台约需 63s，超过 60s 期限。
+func TestFakeAgentHandlesTasksConcurrently(t *testing.T) {
+	srv, _, ts := setupM4Server(t)
+	token := createApprovedAgent(t, srv, "agent-conc-1")
+	wsURL := "ws" + strings.TrimPrefix(ts.URL, "http") + "/api/v1/ws/agent"
+	reply := func(msg agent.Message) agent.ResultPayload {
+		time.Sleep(300 * time.Millisecond)
+		return agent.ResultPayload{Success: true, Data: json.RawMessage(`{}`)}
+	}
+	fa := connectFakeAgent(t, wsURL, token, "agent-conc-1", reply)
+	t.Cleanup(fa.close)
+	// 等 Agent 上线。
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if srv.hub.IsConnected("agent-conc-1") {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if !srv.hub.IsConnected("agent-conc-1") {
+		t.Fatal("fakeAgent 未在 10s 内上线")
+	}
+
+	// 6 路并发下发：串行需 1800ms，并行约 300ms。
+	start := time.Now()
+	var wg sync.WaitGroup
+	for i := 0; i < 6; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			if _, err := srv.hub.Dispatch(ctx, "agent-conc-1", "check", agent.CheckPayload{IP: "192.168.1.1", Method: "ping"}); err != nil {
+				t.Errorf("Dispatch: %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+	elapsed := time.Since(start)
+	if elapsed > 900*time.Millisecond {
+		t.Fatalf("6 条 300ms 任务并发执行应远快于串行的 1800ms，实际 %v", elapsed)
+	}
+}
+
 // TestScanCancelEndToEnd 是取消的端到端测试：扫描进行中取消，
 // 状态为 cancelled 且进度保留。
 func TestScanCancelEndToEnd(t *testing.T) {
@@ -624,11 +674,13 @@ func TestScanCancelEndToEnd(t *testing.T) {
 		t.Fatalf("AddAllowedSubnet: %v", err)
 	}
 	wsURL := "ws" + strings.TrimPrefix(ts.URL, "http") + "/api/v1/ws/agent"
-	// fakeAgent 串行处理任务：每条探测延迟 50ms，254 台约需 13s，
-	// 给取消留出可靠窗口（沙箱内 dial 快速失败，不加延迟扫描
-	// 1~2s 就跑完，取消测不到）。
+	// fakeAgent 与真实 Agent 一致地并发处理任务（上限 8 路，服务端
+	// 6 路并发）：每条探测延迟 150ms，254 台约需 6s，给取消留出
+	// 可靠窗口（沙箱内 dial 快速失败，不加延迟扫描 1~2s 就跑完，
+	// 取消测不到；50ms 在串行时代约 13s，并发后只剩约 2s，
+	// 窗口太窄，故提到 150ms）。
 	slowReply := func(msg agent.Message) agent.ResultPayload {
-		time.Sleep(50 * time.Millisecond)
+		time.Sleep(150 * time.Millisecond)
 		return agent.ExecuteRawTask(context.Background(), msg.Type, msg.Payload)
 	}
 	fa := connectFakeAgent(t, wsURL, token, "agent-e2e-2", slowReply)

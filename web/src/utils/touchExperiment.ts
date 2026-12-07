@@ -9,6 +9,8 @@
 // ?vv=1 在页面顶部显示 visualViewport 调试条（实时 offsetTop / 高度 /
 // 键盘状态 / 当前方案），供录屏复验时对数。实验结束删除本文件与
 // TerminalView 里的接线，不要留成正式功能。
+import { t } from '../locales'
+
 export type TouchVariant = 'a' | 'b' | null
 
 /** 从 location.search 解析实验方案：非法值按无参数处理。 */
@@ -35,5 +37,5 @@ export function formatViewportDebug(
   variant: TouchVariant,
 ): string {
   const touch = variant === 'a' ? 'A' : variant === 'b' ? 'B' : '—'
-  return `top=${Math.round(offsetTop)} h=${Math.round(visualHeight)} in=${innerHeight} kb=${keyboardOpen ? '开' : '关'} touch=${touch}`
+  return `top=${Math.round(offsetTop)} h=${Math.round(visualHeight)} in=${innerHeight} kb=${keyboardOpen ? t('terminal.viewportKeyboardOn') : t('terminal.viewportKeyboardOff')} touch=${touch}`
 }

@@ -1,6 +1,7 @@
 // 定时任务可视化创建器 → cron（契约 §8.1）。
 // schedule_kind（单次/每日/每周）是前端概念，不进 API；
 // 前端把选择编译为 cron 表达式再提交，API 只收 cron。
+import { getLocaleTag, t } from '../locales'
 
 export type ScheduleKind = 'once' | 'daily' | 'weekly' | 'custom'
 
@@ -102,7 +103,7 @@ export function compileCron(d: ScheduleDraft): string {
   const hour = String(Number(hh))
   switch (d.kind) {
     case 'once': {
-      if (!d.date) throw new Error('单次任务须选择日期')
+      if (!d.date) throw new Error(t('tasks.cronOnceDateRequired'))
       const [, m, day] = d.date.split('-').map(Number)
       return `${minute} ${hour} ${day} ${m} *`
     }
@@ -110,45 +111,73 @@ export function compileCron(d: ScheduleDraft): string {
       return `${minute} ${hour} * * *`
     case 'weekly': {
       const days = (d.weekdays ?? []).slice().sort((a, b) => a - b)
-      if (days.length === 0) throw new Error('每周任务至少选择一天')
+      if (days.length === 0) throw new Error(t('tasks.cronWeeklyDayRequired'))
       return `${minute} ${hour} * * ${days.join(',')}`
     }
     case 'custom': {
       const cron = (d.cron ?? '').trim()
-      if (!isValidCron(cron)) throw new Error('Cron 表达式格式错误（须为 5 段：分 时 日 月 周）')
+      if (!isValidCron(cron)) throw new Error(t('tasks.cronInvalid'))
       return cron
     }
   }
 }
 
-/** 把 cron 粗略翻回中文描述（仅用于列表展示，复杂表达式原样显示）。 */
+/** 把 cron 粗略翻回当前语言的描述（仅用于列表展示，复杂表达式原样显示）。 */
 export function describeCron(expr: string): string {
   const parts = expr.trim().split(/\s+/)
   if (parts.length !== 5) return expr
   const [m, h, dom, mon, dow] = parts
   const time = `${h.padStart(2, '0')}:${m.padStart(2, '0')}`
-  const weekdayNames = ['日', '一', '二', '三', '四', '五', '六']
-  if (dom !== '*' && mon !== '*') return `每年 ${mon} 月 ${dom} 日 ${time}`
-  if (dom !== '*') return `每月 ${dom} 日 ${time}`
+  if (dom !== '*' && mon !== '*') return t('tasks.cronYearly', { month: mon, day: dom, time })
+  if (dom !== '*') return t('tasks.cronMonthly', { day: dom, time })
   if (dow !== '*') {
-    const days = dow
-      .split(',')
-      .map((d) => `周${weekdayNames[Number(d)] ?? d}`)
-      .join('、')
-    return `每${days} ${time}`
+    const days = describeDowField(dow)
+    return t('tasks.cronWeekly', { days, time })
   }
-  return `每天 ${time}`
+  return t('tasks.cronDaily', { time })
 }
 
-export const WEEKDAY_OPTIONS = [
-  { value: 1, label: '周一' },
-  { value: 2, label: '周二' },
-  { value: 3, label: '周三' },
-  { value: 4, label: '周四' },
-  { value: 5, label: '周五' },
-  { value: 6, label: '周六' },
-  { value: 0, label: '周日' },
-]
+/** 周字段翻回星期名：逗号列表与 a-b 范围展开；无法解析的写法原样保留。 */
+function describeDowField(field: string): string {
+  // 2026-01-04 是周日，以此为基准取各星期的本地短名（zh-CN：周一；en-US：Mon）。
+  const fmt = new Intl.DateTimeFormat(getLocaleTag(), { weekday: 'short' })
+  const names: string[] = []
+  for (const tok of field.split(',')) {
+    if (/^\d+$/.test(tok)) {
+      const n = Number(tok)
+      names.push(n >= 0 && n <= 6 ? fmt.format(new Date(2026, 0, 4 + n)) : tok)
+    } else {
+      const range = /^(\d+)-(\d+)$/.exec(tok)
+      if (!range) {
+        names.push(tok)
+        continue
+      }
+      const a = Number(range[1])
+      const b = Number(range[2])
+      if (a < 0 || b > 6 || a > b) {
+        names.push(tok)
+        continue
+      }
+      for (let d = a; d <= b; d += 1) names.push(fmt.format(new Date(2026, 0, 4 + d)))
+    }
+  }
+  return names.join(getLocaleTag() === 'en-US' ? ', ' : '、')
+}
+
+export function getWeekdayOptions(): Array<{ value: number; label: string }> {
+  // 2026-01-04 是周日，以此为基准取各星期的本地短名（zh-CN：周一；en-US：Mon）。
+  const fmt = new Intl.DateTimeFormat(getLocaleTag(), { weekday: 'short' })
+  const label = (dow: number): string => fmt.format(new Date(2026, 0, 4 + dow))
+  return [
+    { value: 1, label: label(1) },
+    { value: 2, label: label(2) },
+    { value: 3, label: label(3) },
+    { value: 4, label: label(4) },
+    { value: 5, label: label(5) },
+    { value: 6, label: label(6) },
+    { value: 0, label: label(0) },
+  ]
+}
 
 export const TIMEZONE_OPTIONS = [
   'UTC',

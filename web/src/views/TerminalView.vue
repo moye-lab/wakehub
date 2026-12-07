@@ -7,40 +7,40 @@
     <!-- 第一阶段 A/B 实验调试条（?vv=1 才显示）：实时读数，实验结束删除。 -->
     <div v-if="showVvDebug" ref="vvDebugEl" class="vv-debug-bar" />
     <div class="flex flex-wrap items-center gap-2">
-      <button class="btn-ghost min-h-[44px] min-w-[44px]" aria-label="返回设备列表" @click="goBack">←</button>
+      <button class="btn-ghost min-h-[44px] min-w-[44px]" :aria-label="t('terminal.backToDevices')" @click="goBack">←</button>
       <h1 class="min-w-0 flex-1 truncate text-lg font-bold sm:text-xl">
-        SSH 终端
+        {{ t('terminal.title') }}
         <span v-if="device" class="hidden font-normal text-slate-500 sm:inline dark:text-slate-400">— {{ device.name }}（{{ device.ip }}）</span>
       </h1>
       <span
         class="rounded-full px-2.5 py-1 text-xs font-medium"
         :class="statusTone"
       >{{ statusLabel }}</span>
-      <button v-if="connected" class="btn-danger min-h-[44px] px-3" @click="disconnect">断开</button>
+      <button v-if="connected" class="btn-danger min-h-[44px] px-3" @click="disconnect">{{ t('terminal.disconnect') }}</button>
       <!-- 连接中也可取消：输错密码时服务端会把 password 与 keyboard-interactive
            各试一遍、PAM 失败还有重试延迟，拨号能拖十几秒才回 error 帧（认证阶段
            不受拨号预算约束，见 internal/sleep/ssh.go DialSSH）；这段时间页面
            只有静态“连接中”，没有取消入口就只能干等。disconnect() 关 socket、
            回密码框，等晚到的 error/onclose 被旧 socket 身份守卫挡掉，不会
            再改状态。 -->
-      <button v-else-if="status === 'connecting'" class="btn-secondary min-h-[44px] px-3" @click="disconnect">取消连接</button>
+      <button v-else-if="status === 'connecting'" class="btn-secondary min-h-[44px] px-3" @click="disconnect">{{ t('terminal.cancelConnect') }}</button>
     </div>
 
     <!-- 密码框：每次打开终端都要输一次 SSH 密码，密码不保存、不走 URL。 -->
     <div v-if="needPassword && device" class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
       <p class="text-sm text-slate-600 dark:text-slate-300">
-        请输入 {{ device.name }} 的 SSH 密码以打开终端（每次连接都要输一次，密码不保存）。
+        {{ t('terminal.passwordPrompt', { name: device.name }) }}
       </p>
       <form class="mt-2 flex gap-2" @submit.prevent="submitPassword">
         <input
           ref="passwordInput"
           v-model="password"
           type="password"
-          placeholder="SSH 密码"
+          :placeholder="t('terminal.passwordPlaceholder')"
           autocomplete="current-password"
           class="input min-w-0 flex-1"
         />
-        <button type="submit" class="btn-primary min-h-[44px] shrink-0 px-4" :disabled="!password">连接终端</button>
+        <button type="submit" class="btn-primary min-h-[44px] shrink-0 px-4" :disabled="!password">{{ t('terminal.connect') }}</button>
       </form>
       <p v-if="error" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ error }}</p>
     </div>
@@ -50,11 +50,11 @@
     <!-- 提示默认只占一行，可展开看全文，省出终端行数。 -->
     <div v-else>
       <button class="hint-toggle" :aria-expanded="hintExpanded" @click="hintExpanded = !hintExpanded">
-        <span class="min-w-0 flex-1 truncate">点终端打字 · 长按选中复制 · 按键栏发特殊键</span>
-        <span class="shrink-0">{{ hintExpanded ? '收起 ▲' : '详情 ▼' }}</span>
+        <span class="min-w-0 flex-1 truncate">{{ t('terminal.hintSummary') }}</span>
+        <span class="shrink-0">{{ hintExpanded ? t('terminal.hintCollapse') : t('terminal.hintExpand') }}</span>
       </button>
       <p v-if="hintExpanded" class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-        点终端可唤起手机键盘；长按终端可选中文字，手指不松开拖动可扩大选区，点「复制」复制；点「粘贴」从剪贴板粘贴；下方按键栏可发 Ctrl+C、Tab、方向键等手机键盘上没有的键。长时间无操作会自动断开（10 分钟）。
+        {{ t('terminal.hintDetail') }}
       </p>
     </div>
 
@@ -83,27 +83,27 @@
     <div v-if="pressing" class="press-ring" :style="{ left: pressX + 'px', top: pressY + 'px' }" />
 
     <!-- 长按选中后在手指附近弹出的复制气泡：一点即复制，不用再去按键栏找按钮。 -->
-    <div v-if="copyBubble" class="copy-bubble" :class="{ below: copyBubble.below }" :style="{ left: copyBubble.x + 'px', top: copyBubble.y + 'px' }" role="dialog" aria-label="复制选中内容">
-      <button class="copy-bubble-btn primary" @click="copyFromBubble">复制</button>
-      <button class="copy-bubble-btn" @click="pasteFromBubble">粘贴</button>
-      <button class="copy-bubble-btn" @click="selectAllFromBubble">全选</button>
+    <div v-if="copyBubble" class="copy-bubble" :class="{ below: copyBubble.below }" :style="{ left: copyBubble.x + 'px', top: copyBubble.y + 'px' }" role="dialog" :aria-label="t('terminal.copySelectionAria')">
+      <button class="copy-bubble-btn primary" @click="copyFromBubble">{{ t('common.copy') }}</button>
+      <button class="copy-bubble-btn" @click="pasteFromBubble">{{ t('terminal.paste') }}</button>
+      <button class="copy-bubble-btn" @click="selectAllFromBubble">{{ t('terminal.selectAll') }}</button>
     </div>
 
     <!-- 粘贴输入框（剪贴板 API 不可用时的回退，http 访问下常见）：长按输入框粘贴后发送。 -->
     <div v-if="showPasteSheet" class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
       <p class="text-sm text-slate-600 dark:text-slate-300">
-        浏览器不允许直接读取剪贴板（当前为 http 访问）。请长按下方输入框，点系统菜单里的「粘贴」，再点「发送到终端」。
+        {{ t('terminal.pasteSheetHint') }}
       </p>
       <textarea
         ref="pasteInput"
         v-model="pasteText"
         rows="3"
-        placeholder="在此粘贴文本…"
+        :placeholder="t('terminal.pastePlaceholder')"
         class="input mt-2 w-full"
       />
       <div class="mt-2 flex gap-2">
-        <button class="btn-primary min-h-[44px] flex-1" :disabled="!pasteText || !connected" @click="sendPasteText">发送到终端</button>
-        <button class="btn-secondary min-h-[44px] px-4" @click="closePasteSheet">取消</button>
+        <button class="btn-primary min-h-[44px] flex-1" :disabled="!pasteText || !connected" @click="sendPasteText">{{ t('terminal.sendToTerminal') }}</button>
+        <button class="btn-secondary min-h-[44px] px-4" @click="closePasteSheet">{{ t('common.cancel') }}</button>
       </div>
     </div>
 
@@ -127,7 +127,7 @@
           class="key-btn key-btn-main"
           :disabled="!connected"
           @click="pasteFromClipboard"
-        >粘贴</button>
+        >{{ t('terminal.paste') }}</button>
         <button
           v-for="k in MAIN_ARROWS"
           :key="k.label"
@@ -144,8 +144,8 @@
           :disabled="!connected"
           @click="sendKey(k.seq)"
         >{{ k.label }}</button>
-        <button class="key-btn" @click="copySelection">复制</button>
-        <button class="key-btn" @click="toggleFullscreen">{{ fullscreen ? '收起' : '全屏' }}</button>
+        <button class="key-btn" @click="copySelection">{{ t('common.copy') }}</button>
+        <button class="key-btn" @click="toggleFullscreen">{{ fullscreen ? t('terminal.exitFullscreen') : t('terminal.fullscreen') }}</button>
       </div>
     </div>
 
@@ -165,8 +165,8 @@
           :disabled="!connected"
           @click="sendKey(k.seq)"
         >{{ k.label }}</button>
-        <button class="key-btn" @click="copySelection">复制</button>
-        <button class="key-btn" @click="toggleFullscreen">{{ fullscreen ? '收起' : '全屏' }}</button>
+        <button class="key-btn" @click="copySelection">{{ t('common.copy') }}</button>
+        <button class="key-btn" @click="toggleFullscreen">{{ fullscreen ? t('terminal.exitFullscreen') : t('terminal.fullscreen') }}</button>
       </div>
       <div class="flex gap-1">
         <button
@@ -179,21 +179,21 @@
         <button
           class="key-btn key-btn-main key-btn-mobile"
           @click="scrollPage('up')"
-        >上翻</button>
+        >{{ t('terminal.scrollUp') }}</button>
         <button
           class="key-btn key-btn-main key-btn-mobile"
           @click="scrollPage('down')"
-        >下翻</button>
+        >{{ t('terminal.scrollDown') }}</button>
         <button
           class="key-btn key-btn-main key-btn-mobile"
           :disabled="!connected"
           @click="pasteFromClipboard"
-        >粘贴</button>
+        >{{ t('terminal.paste') }}</button>
         <button
           class="key-btn key-btn-main key-btn-more"
           :aria-expanded="moreKeysOpen"
           @click="moreKeysOpen = !moreKeysOpen"
-        >更多 {{ moreKeysOpen ? '▴' : '▾' }}</button>
+        >{{ t('terminal.more') }} {{ moreKeysOpen ? '▴' : '▾' }}</button>
       </div>
     </div>
   </div>
@@ -208,6 +208,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { terminalWsUrl } from '../api/client'
 import type { Device } from '../api/types'
+import { t } from '../locales'
 import { findWordRange, pointToCell, compareCells, rangeBetween, charRangeToCellRange, cellColToCharIndex } from '../utils/terminalSelection'
 import type { Cell, CellPadding } from '../utils/terminalSelection'
 import { sendInputChunks, utf8ToB64 } from '../utils/terminalInput'
@@ -234,12 +235,15 @@ interface ServerMessage {
 // 按键定义见 ../utils/terminalKeys：主栏 Ctrl+C、Tab、Esc（粘贴紧跟 Esc）
 // + ↑、↓；“更多”里是 Ctrl+D、←、→。电脑端两排、手机端一排 + 更多，共用同一批键。
 
-const EXIT_REASON_LABEL: Record<string, string> = {
-  closed: '连接已关闭',
-  idle_timeout: '空闲超时已断开（10 分钟无操作）',
-  pong_timeout: '连接已中断',
-  ssh_closed: '目标 shell 已退出',
-  error: '连接失败',
+function exitReasonLabel(reason: string): string {
+  switch (reason) {
+    case 'closed': return t('terminal.exitClosed')
+    case 'idle_timeout': return t('terminal.exitIdleTimeout')
+    case 'pong_timeout': return t('terminal.exitPongTimeout')
+    case 'ssh_closed': return t('terminal.exitSshClosed')
+    case 'error': return t('terminal.connectFailed')
+    default: return t('terminal.sessionEnded')
+  }
 }
 
 // 长按选中：按住 400ms 且手指基本不动 → 选中手指下的词（见 handleLongPress）。
@@ -288,10 +292,10 @@ const copyBubble = ref<{ x: number, y: number, below: boolean } | null>(null)
 const connected = computed(() => status.value === 'connected')
 const statusLabel = computed(() => {
   switch (status.value) {
-    case 'loading': return '加载中'
-    case 'connecting': return '连接中'
-    case 'connected': return '已连接'
-    default: return '已断开'
+    case 'loading': return t('terminal.statusLoading')
+    case 'connecting': return t('terminal.statusConnecting')
+    case 'connected': return t('terminal.statusConnected')
+    default: return t('terminal.statusClosed')
   }
 })
 const statusTone = computed(() => {
@@ -368,9 +372,9 @@ async function copyCurrentSelection(): Promise<boolean> {
   if (!text) return false
   const ok = await writeClipboard(text)
   if (ok) {
-    showNotice('已复制到剪贴板')
+    showNotice(t('terminal.copied'))
   } else {
-    showNotice('复制失败：浏览器不允许访问剪贴板', true)
+    showNotice(t('terminal.copyFailed'), true)
   }
   return ok
 }
@@ -456,7 +460,7 @@ function updateVvDebug() {
   const vv = window.visualViewport
   if (!el) return
   if (!vv) {
-    el.textContent = 'visualViewport 不可用'
+    el.textContent = t('terminal.viewportUnavailable')
     return
   }
   const kbOpen = isKeyboardOpen(vv.height, window.innerHeight)
@@ -506,12 +510,12 @@ async function loadDevice(): Promise<boolean> {
   try {
     device.value = await api.getDevice(id)
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '设备不存在'
+    error.value = e instanceof Error ? e.message : t('terminal.deviceNotFound')
     status.value = 'closed'
     return false
   }
   if (device.value.sleep_type !== 'ssh' || !device.value.ssh_password_set) {
-    error.value = '该设备未配置 SSH（请先在设备编辑里把远程关机适配器设为 SSH 并保存密码）'
+    error.value = t('terminal.deviceNoSsh')
     status.value = 'closed'
     return false
   }
@@ -547,7 +551,7 @@ function connect() {
   clearConnectTimer()
   connectTimer = setTimeout(() => {
     if (ws === sock && status.value === 'connecting') {
-      error.value = '连接超时，请重试'
+      error.value = t('terminal.connectTimeout')
       status.value = 'closed'
       sock.close()
       ws = null
@@ -585,7 +589,7 @@ function connect() {
           // 只影响显示，不打断消息循环；写失败时提示用户。
           const result = writeOutputChunk((data) => term?.write(data), msg.data)
           if (result === 'write-error') {
-            showNotice('终端输出过多，已丢弃部分内容', true)
+            showNotice(t('terminal.outputOverflow'), true)
           }
         }
         break
@@ -598,14 +602,14 @@ function connect() {
       case 'exit':
         clearConnectTimer()
         status.value = 'closed'
-        error.value = EXIT_REASON_LABEL[msg.reason ?? ''] ?? '会话已结束'
+        error.value = exitReasonLabel(msg.reason ?? '')
         ws = null
         showPasswordPrompt()
         break
       case 'error':
         clearConnectTimer()
         status.value = 'closed'
-        error.value = msg.message || '连接失败'
+        error.value = msg.message || t('terminal.connectFailed')
         ws = null
         showPasswordPrompt()
         break
@@ -616,7 +620,7 @@ function connect() {
     clearConnectTimer()
     if (status.value === 'connecting') {
       status.value = 'closed'
-      error.value = '无法建立终端连接（请检查服务端是否可达、是否已登录）'
+      error.value = t('terminal.connectUnreachable')
       ws = null
       showPasswordPrompt()
     }
@@ -626,7 +630,7 @@ function connect() {
     clearConnectTimer()
     if (status.value === 'connected' || status.value === 'connecting') {
       status.value = 'closed'
-      if (!error.value) error.value = '连接已关闭'
+      if (!error.value) error.value = t('terminal.exitClosed')
       showPasswordPrompt()
     }
     if (ws === sock) ws = null
@@ -687,14 +691,14 @@ async function copySelection() {
     text = getAllText()
   }
   if (!text) {
-    showNotice('终端里没有可复制的内容', true)
+    showNotice(t('terminal.nothingToCopy'), true)
     return
   }
   const ok = await writeClipboard(text)
   if (ok) {
-    showNotice('已复制到剪贴板')
+    showNotice(t('terminal.copied'))
   } else {
-    showNotice('复制失败：浏览器不允许访问剪贴板', true)
+    showNotice(t('terminal.copyFailed'), true)
   }
   // 不清掉选中（用户可能还要再看）。
 }
@@ -711,12 +715,12 @@ async function pasteFromClipboard() {
     text = await navigator.clipboard.readText()
   } catch {
     showPasteSheet.value = true
-    showNotice('浏览器不允许直接读取剪贴板，请在下方输入框里粘贴后发送', true)
+    showNotice(t('terminal.clipboardReadDenied'), true)
     nextTick(() => pasteInput.value?.focus())
     return
   }
   if (!text) {
-    showNotice('剪贴板是空的', true)
+    showNotice(t('terminal.clipboardEmpty'), true)
     return
   }
   sendInput(text)
@@ -785,7 +789,7 @@ function cellAtPoint(clientX: number, clientY: number): Cell | null {
 
 function showCopyBubble(clientX: number, clientY: number) {
   const below = clientY < 84 // 手指太靠上，气泡改放手指下方，免得被顶栏切掉
-  const x = Math.min(Math.max(clientX, 84), window.innerWidth - 84) // 气泡三个按钮约 148px 宽，半宽 74px，夹取留余量
+  const x = Math.min(Math.max(clientX, 96), window.innerWidth - 96) // 气泡三个按钮约 148px 宽（英文约 174px），半宽 74~87px，夹取留余量
   const y = below
     ? Math.min(clientY, window.innerHeight - 64)
     : Math.max(clientY, 56)
@@ -855,7 +859,7 @@ async function pasteFromBubble() {
 
 function selectAllFromBubble() {
   term?.selectAll()
-  showNotice('已选中全部内容，点「复制」复制')
+  showNotice(t('terminal.selectedAll'))
   // 气泡留着，用户接着点「复制」即可。
 }
 

@@ -1,4 +1,4 @@
-# WakeHub v0.4.1
+# WakeHub v0.4.2
 
 **Self-hosted Wake-on-LAN & Remote Device Management Platform.**
 
@@ -78,7 +78,7 @@ WOL 魔术包是二层广播，只在同一广播域内生效：**每个需要�
 ## 快速安装（单容器）
 
 ```bash
-docker pull moyelab/wakehub:0.4.1
+docker pull moyelab/wakehub:0.4.2
 docker run -d \
   --name=wakehub \
   --restart unless-stopped \
@@ -86,7 +86,7 @@ docker run -d \
   --cap-add NET_RAW \
   -e WAKEHUB_ADMIN_PASSWORD=你的密码 \
   -v ./data:/app/data \
-  moyelab/wakehub:0.4.1
+  moyelab/wakehub:0.4.2
 ```
 
 打开 `http://本机IP:8080`，用上面设的密码登录，首次登录后请改密。

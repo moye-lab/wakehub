@@ -13,13 +13,13 @@
       <h2 class="text-base font-semibold">{{ ui.confirmState.title }}</h2>
       <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">{{ ui.confirmState.message }}</p>
       <div class="mt-5 flex justify-end gap-2">
-        <button class="btn-secondary min-h-[44px]" @click="ui.resolveConfirm(false)">取消</button>
+        <button class="btn-secondary min-h-[44px]" @click="ui.resolveConfirm(false)">{{ t('common.cancel') }}</button>
         <button
           class="min-h-[44px]"
           :class="ui.confirmState.danger ? 'btn-danger' : 'btn-primary'"
           @click="ui.resolveConfirm(true)"
         >
-          {{ ui.confirmState.confirmLabel ?? '确认' }}
+          {{ ui.confirmState.confirmLabel ?? t('common.confirm') }}
         </button>
       </div>
     </div>
@@ -27,6 +27,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '../locales'
 import { useUiStore } from '../stores/ui'
 
 const ui = useUiStore()
