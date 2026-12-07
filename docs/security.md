@@ -1,11 +1,14 @@
-# WakeHub 安全说明（v0.4.0）
+# WakeHub 安全说明（v0.4.1）
 
-本文如实描述 v0.4.0 的安全机制与已知边界。不宣称未实现的功能。
+本文如实描述 v0.4.1 的安全机制与已知边界。不宣称未实现的功能。
 
 ## 部署形态与信任假设
 
-- WakeHub 是**局域网内自托管**产品。Server 与浏览器、Agent 之间均为
-  **纯 HTTP 明文**（Server 不直出 TLS，见契约 §13 顺延清单）。
+- WakeHub 是**局域网内自托管**产品。Server **不内置 TLS**：浏览器直连
+  Server 用 HTTP；公网访问浏览器必须走 HTTPS 反向代理或 Cloudflare
+  Tunnel 做 TLS 终止。Agent 连接分两种：本地 Agent 可用 WS；远程 Agent
+  应当用 WSS；**不可信网络上禁止明文 WS**；WSS 必须验证服务端证书
+  （仅显式 `WAKEHUB_AGENT_TLS_SKIP_VERIFY=1` 时跳过，且启动日志输出警告）。
 - 信任假设：部署网络是可信局域网。**不要把 8080 直接暴露到公网。**
   公网访问请走反向代理（Nginx/Caddy）或 Cloudflare Tunnel 做 TLS 终止，
   并配置 `WAKEHUB_TRUSTED_PROXIES`（否则限流与审计 IP 会取代理 IP）。
@@ -176,4 +179,4 @@ install.sh 会在安装时生成随机值；已部署的老库须按 `docs/upgra
 ## 已知不做（不要误以为有）
 
 - 多用户 / RBAC、个人 API Token、服务端直出 TLS、Sleep 签名认证、
-  真 ARP 主动扫描：均不在 v0.4.0，见契约 §13。
+  真 ARP 主动扫描：均不在 v0.4.1，见契约 §13。

@@ -1,10 +1,10 @@
 # WakeHub 升级文档
 
-本文是当前版本的升级指引（v0.4.0）。历史升级记录（v0.1.0 → v0.2.0）
+本文是当前版本的升级指引（v0.4.1）。历史升级记录（v0.1.0 → v0.2.0）
 见文末“历史”一节。**全程不删库**：升级用 `stop` + 重建，绝不用
 `docker compose down -v`（-v 会删卷删库）。
 
-## 当前升级路径：v0.4.0
+## 当前升级路径：v0.4.1
 
 ### 升级前：备份（必做）
 
@@ -64,9 +64,9 @@ ADMIN_PASSWORD=$(openssl rand -base64 24)
    # 本地有改动或分支分叉时 pull 会失败；reset 会丢弃本地改动，
    # 有用的改动先备份）
    git fetch origin
-   git reset --hard origin/main   # 或切到目标 tag，如 git checkout v0.4.0
-   # 单容器部署：拉新镜像（v0.4.0 已发布到 Docker Hub；如需本地构建：
-   # docker build -t wakehub:0.4.0 .）
+   git reset --hard origin/main   # 或切到目标 tag，如 git checkout v0.4.1
+   # 单容器部署：拉新镜像（v0.4.1 已发布到 Docker Hub；如需本地构建：
+   # docker build -t wakehub:0.4.1 .）
    docker pull moyelab/wakehub:<新版本>
 5. 重跑安装器或启动新版（配置保留、服务重建；占位值已手工处理过）：
    # compose 部署：重跑安装器（按回车保留已有配置；模式切换时先停旧服务）
@@ -154,7 +154,7 @@ bcrypt 入库并更新 `password_changed_at`（全部会话失效）。
 ## 历史：v0.1.0 → v0.2.0（不删库）
 
 > 以下为历史记录，仅面向仍在 v0.1.0 的部署；已是 v0.2.0 及以上版本
-> 的用户按上文“当前升级路径：v0.4.0”操作，不要再按本节步骤走。
+> 的用户按上文“当前升级路径：v0.4.1”操作，不要再按本节步骤走。
 > 本节内容原文保留，只把标题层级下调一级。
 
 本文面向已部署 v0.1.0 的用户。升级路径：备份 → 处理 `.env` 占位值 →

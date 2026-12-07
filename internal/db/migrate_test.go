@@ -730,6 +730,69 @@ func TestMigrate005PlusDeletingMigrationRefused(t *testing.T) {
 	}
 }
 
+// TestMigrate005PreservesWakeTasks 覆盖 v0.4.1 的 005 修复：
+// wake_tasks.device_id → devices(id) 是 ON DELETE CASCADE，旧 005 的
+// 去重 DELETE 与 DROP TABLE 重建都会级联删掉 wake_tasks 行（pre-005 库
+// 升级时全部唤醒任务静默丢失；TableCounts 不含 wake_tasks，守卫发现不了）。
+// 修复后：去重前指向将被删除设备的任务改指同 MAC 保留行；重建前后整表
+// 暂存恢复，任务一台不少。
+func TestMigrate005PreservesWakeTasks(t *testing.T) {
+	dir := t.TempDir()
+	copyMigrations(t, dir, "001_init.sql", "002_auth.sql", "003_agent.sql", "004_runs.sql")
+	db := openTestDB(t)
+	if err := Migrate(db, dir); err != nil {
+		t.Fatalf("应用 001–004 失败: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO devices (id, name, mac, agent_id) VALUES
+		('dev-1', 'A', 'AA:BB:CC:DD:EE:01', 'agent-a'),
+		('dev-dup-1', '重复MAC-先', 'AA:BB:CC:DD:EE:02', 'agent-a'),
+		('dev-dup-2', '重复MAC-后', 'AA:BB:CC:DD:EE:02', 'agent-a')`); err != nil {
+		t.Fatalf("插入设备失败: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO wake_tasks (id, device_id, agent_id, trigger_type, status) VALUES
+		('task-1', 'dev-1', 'agent-a', 'manual', 'pending'),
+		('task-2', 'dev-dup-1', 'agent-a', 'manual', 'pending'),
+		('task-3', 'dev-dup-2', 'agent-a', 'manual', 'pending')`); err != nil {
+		t.Fatalf("插入唤醒任务失败: %v", err)
+	}
+	copyMigrations(t, dir, "005_indexes.sql")
+	if err := Migrate(db, dir); err != nil {
+		t.Fatalf("应用 005 失败: %v", err)
+	}
+	// 任务 3 行全保留；指向被去重删除设备的 task-3 改指保留行 dev-dup-1。
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM wake_tasks`).Scan(&n); err != nil || n != 3 {
+		t.Fatalf("005 后 wake_tasks 应保留 3 行，got %d, %v", n, err)
+	}
+	var dev string
+	if err := db.QueryRow(`SELECT device_id FROM wake_tasks WHERE id='task-3'`).Scan(&dev); err != nil || dev != "dev-dup-1" {
+		t.Fatalf("task-3 应改指保留行 dev-dup-1，got %q, %v", dev, err)
+	}
+	if err := db.QueryRow(`SELECT COUNT(*) FROM devices`).Scan(&n); err != nil || n != 2 {
+		t.Fatalf("005 去重后设备应为 2 台，got %d, %v", n, err)
+	}
+	// 暂存表不得残留；外键完整。
+	if err := db.QueryRow(`SELECT COUNT(1) FROM sqlite_master WHERE type='table' AND name='wake_tasks_backup'`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("wake_tasks_backup 暂存表不得残留，got %d, %v", n, err)
+	}
+	rows, err := db.Query(`PRAGMA foreign_key_check`)
+	if err != nil {
+		t.Fatalf("foreign_key_check: %v", err)
+	}
+	defer rows.Close()
+	if rows.Next() {
+		t.Fatal("005 后存在外键违反")
+	}
+	// 继续升到 012，任务仍在。
+	copyMigrations(t, dir, "006_ssh_sleep.sql", "007_ssh_windows.sql", "008_network_identity.sql", "009_rename_seeded_networks.sql", "010_ssh_use_sudo.sql", "011_network_cidr_unique.sql", "012_task_runs_keep_history.sql")
+	if err := Migrate(db, dir); err != nil {
+		t.Fatalf("应用 006–012 失败: %v", err)
+	}
+	if err := db.QueryRow(`SELECT COUNT(*) FROM wake_tasks`).Scan(&n); err != nil || n != 3 {
+		t.Fatalf("升到 012 后 wake_tasks 应仍为 3 行，got %d, %v", n, err)
+	}
+}
+
 // TestMigrateTableCountsFailureAborts 覆盖 v0.3.3 问题 8：
 // TableCounts 出错时 fail-closed，迁移拒绝启动。
 // 模拟手段：临时视图遮蔽同名真实表（同一连接内生效）——

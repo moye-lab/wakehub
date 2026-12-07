@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.4.1 — 2026-12-07（维护版：基础镜像升级 + CI 测试门禁 + 文档修正）
+
+> 无业务逻辑改动。基础镜像升级（node 20 → 24、Go 1.22 → 1.26、
+> alpine 3.20 → 3.24；`go.mod` 的 `go 1.22` 指示保持不变，它只是
+> 下限）；新增 CI 测试门禁（`.github/workflows/ci.yml`，push/PR 到
+> main 时跑 gofmt、go vet、go test、go test -race 与前端 typecheck、
+> 测试、构建）；修复部署问题两项——005 迁移重建 devices 表时级联删
+> 除全部 wake_tasks 行（pre-005 库升级路径，现暂存恢复并改指去重
+> 设备的任务，见 `internal/db/migrate_test.go` 的
+> `TestMigrate005PreservesWakeTasks`）、docker-compose.yml 漏透传
+> `WAKEHUB_STATUS_CHECK_INTERVAL`（server）与
+> `WAKEHUB_AGENT_SKIP_SUBNET_CHECK`（agent）；文档修正——API 总数
+> 50 → 51（`docs/api.md`）、security.md 的 HTTP/WSS 表述统一（Server
+> 无内置 TLS；浏览器直连用 HTTP，公网须走 HTTPS 反代或 Tunnel；
+> 本地 Agent 可用 WS，远程 Agent 用 WSS，不可信网络禁明文 WS，WSS
+> 须验证服务端证书）、Dockerfile 清掉 v0.4.0-dev 残留注释；README
+> 重写为产品主页（150–200 行）并新增英文版 `README.en.md`，Windows
+> OpenSSH Server 安装步骤保留。版本号全仓同步为 0.4.1；无新迁移。
+
 ## v0.4.0 — 2026-12-06（SSH 终端）
 
 > 网页 SSH 终端：已配置 SSH 的设备可在 WakeHub 网页里开交互式 shell

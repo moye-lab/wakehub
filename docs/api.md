@@ -1,7 +1,7 @@
-# WakeHub API 文档（v0.4.0）
+# WakeHub API 文档（v0.4.1）
 
 基础路径 `/api/v1`。本文件与 `docs/contract-v0.2.0.md` 一致；契约是权威
-来源，本文是面向调用方的速查版。接口总数 50 个（含健康检查）。
+来源，本文是面向调用方的速查版。接口总数 51 个（含健康检查）。
 
 ## 通用约定
 
@@ -148,7 +148,7 @@ v0.2.0 不实现通用 `Idempotency-Key`。重试安全由自然键保障：设�
 `depends_on: condition: service_healthy` 调用：
 
 ```json
-{ "code": 0, "message": "ok", "data": { "status": "ok", "version": "0.4.0", "db": "ok", "uptime_seconds": 3600 } }
+{ "code": 0, "message": "ok", "data": { "status": "ok", "version": "0.4.1", "db": "ok", "uptime_seconds": 3600 } }
 ```
 
 `db` 为 `ok` / `error`（`SELECT 1` 探测）。根路径 `GET /` 不是健康
@@ -164,7 +164,7 @@ v0.2.0 不实现通用 `Idempotency-Key`。重试安全由自然键保障：设�
   "data": {
     "total_devices": 1, "online_devices": 1, "offline_devices": 0, "unknown_devices": 0,
     "total_agents": 2, "online_agents": 2, "pending_agents": 0,
-    "server_status": "ok", "db_status": "ok", "uptime_seconds": 3600, "version": "0.4.0",
+    "server_status": "ok", "db_status": "ok", "uptime_seconds": 3600, "version": "0.4.1",
     "upcoming_tasks": [
       { "schedule_id": "...", "name": "工作日开机", "target_name": "LAN-29", "next_run_at": "2026-11-06T08:00:00Z" }
     ]

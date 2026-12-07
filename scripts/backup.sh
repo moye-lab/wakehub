@@ -89,7 +89,7 @@ PYEOF
 
 # 解析一次性容器的 helper 镜像：优先 Agent 容器镜像（Alpine，含 sh/cp），
 # 其次 Server 容器镜像；容器都不存在时（常见：docker compose down 后）
-# 回落到 compose 镜像名 wakehub:0.4.0（本地须已存在该镜像）；
+# 回落到 compose 镜像名 wakehub:0.4.1（本地须已存在该镜像）；
 # 都没有则输出空并返回 1（调用方据此 die）。
 docker_helper_image() {
     local img=""
@@ -99,8 +99,8 @@ docker_helper_image() {
     if [ -z "$img" ] && docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx 'wakehub-server'; then
         img="$(docker inspect --format='{{.Config.Image}}' wakehub-server 2>/dev/null || true)"
     fi
-    if [ -z "$img" ] && docker image inspect wakehub:0.4.0 >/dev/null 2>&1; then
-        img="wakehub:0.4.0"
+    if [ -z "$img" ] && docker image inspect wakehub:0.4.1 >/dev/null 2>&1; then
+        img="wakehub:0.4.1"
     fi
     [ -n "$img" ] || return 1
     echo "$img"
@@ -177,7 +177,7 @@ cmd_backup() {
         command -v docker >/dev/null 2>&1 || die "数据库不存在：$DB_PATH，且未找到 docker，无法从命名卷备份"
         vol="$(docker_volume_name)"
         docker volume inspect "$vol" >/dev/null 2>&1 || die "未找到数据卷 $vol（宿主机也无 $DB_PATH）"
-        helper="$(docker_helper_image)" || die "找不到可用的 helper 镜像：需要 wakehub-agent-local 或 wakehub-server 容器，或本地存在 wakehub:0.4.0 镜像（docker compose down 后请先 up 再备份/恢复）"
+        helper="$(docker_helper_image)" || die "找不到可用的 helper 镜像：需要 wakehub-agent-local 或 wakehub-server 容器，或本地存在 wakehub:0.4.1 镜像（docker compose down 后请先 up 再备份/恢复）"
     fi
     mkdir -p "$dest_dir" || die "无法创建目标目录：$dest_dir"
     # v0.2.9 问题 11：备份目录 0700（备份包内是数据库与 .env）。
@@ -280,7 +280,7 @@ cmd_restore() {
         if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx 'wakehub-server'; then
             die "Server 正在运行：请先执行 docker compose --profile server --profile agent stop wakehub-server wakehub-agent-local 再恢复"
         fi
-        helper="$(docker_helper_image)" || die "找不到可用的 helper 镜像：需要 wakehub-agent-local 或 wakehub-server 容器，或本地存在 wakehub:0.4.0 镜像（docker compose down 后请先 up 再备份/恢复）"
+        helper="$(docker_helper_image)" || die "找不到可用的 helper 镜像：需要 wakehub-agent-local 或 wakehub-server 容器，或本地存在 wakehub:0.4.1 镜像（docker compose down 后请先 up 再备份/恢复）"
         # 先把卷内当前库另存为 <备份包>.pre-restore-<时间戳>.db（可回滚）。
         local pre="${archive}.pre-restore-$(date +%Y%m%d-%H%M%S).db"
         local scratch

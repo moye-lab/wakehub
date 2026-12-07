@@ -168,7 +168,7 @@ func TestDashboardFieldsAndUpcomingTasks(t *testing.T) {
 			t.Fatalf("Dashboard 缺少字段 %s：%s", key, rec.Body.String())
 		}
 	}
-	if data["server_status"] != "ok" || data["db_status"] != "ok" || data["version"] != "0.4.0" {
+	if data["server_status"] != "ok" || data["db_status"] != "ok" || data["version"] != "0.4.1" {
 		t.Fatalf("Dashboard 字段值异常：%s", rec.Body.String())
 	}
 	if uptime, _ := data["uptime_seconds"].(float64); uptime < 0 {

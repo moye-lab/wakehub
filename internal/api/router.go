@@ -66,7 +66,7 @@ type rateBucket struct {
 }
 
 // serverVersion 是服务端版本（Dashboard 与健康检查用，契约 §10/§12.2）。
-const serverVersion = "0.4.0"
+const serverVersion = "0.4.1"
 
 // defaultSessionRateLimit 是契约 §1.5 的通用 API 限流值（600 次/分钟/会话）。
 const defaultSessionRateLimit = 600

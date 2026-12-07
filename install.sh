@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WakeHub 一键安装脚本（v0.4.0）
+# WakeHub 一键安装脚本（v0.4.1）
 # 用法（可重复运行，配置保留、服务重建）：
 #   cd wakehub
 #   bash install.sh

@@ -1,7 +1,7 @@
-# WakeHub v0.4.0-dev — 多阶段构建（前端 + Go + 最小运行时镜像）
+# WakeHub v0.4.1 — 多阶段构建（前端 + Go + 最小运行时镜像）
 #
 # 多架构构建（amd64 + arm64，用 buildx）：
-#   docker buildx build --platform linux/amd64,linux/arm64 -t wakehub:0.4.0-dev .
+#   docker buildx build --platform linux/amd64,linux/arm64 -t wakehub:0.4.1 .
 # GOARCH 取构建目标的 TARGETARCH（buildx 自动传入）；不用 buildx 时
 # 回退为构建机原生架构。golang/node/alpine 基础镜像均为多架构。
 #
@@ -14,9 +14,6 @@
 # docker-compose 的两个服务会显式覆盖 entrypoint，各自只跑一个进程，
 # 并用 user: "10001:10001" 跑成 wakehub（不经过入口的 root 阶段）。
 #
-# 注意：本机沙箱跑不起容器（runc setns 被禁），镜像未在本机实测构建，
-# 首次构建请在用户 VM / 真机上验证（见 docs/deployment.md）。
-#
 # 构建源（v0.2.9 问题 17）：默认用国内镜像源加速，可被构建参数覆盖，
 # 不要写死在 RUN 里：
 #   docker build --build-arg NPM_REGISTRY=https://registry.npmjs.org \
@@ -25,7 +22,7 @@
 
 # Stage 1: Build Vue 3 Web UI
 ARG NPM_REGISTRY=https://registry.npmmirror.com
-FROM node:20-alpine AS web-builder
+FROM node:24-alpine AS web-builder
 ARG NPM_REGISTRY
 WORKDIR /build/web
 # 先只拷清单文件做 npm ci（可复现；不要用 npm install），再拷源码。
@@ -36,7 +33,7 @@ RUN npm run build
 
 # Stage 2: Build Go Server & Agent Binaries
 ARG GOPROXY=https://goproxy.cn,direct
-FROM golang:1.22-alpine AS go-builder
+FROM golang:1.26-alpine AS go-builder
 ARG GOPROXY
 ENV GOPROXY=${GOPROXY}
 ARG TARGETARCH
@@ -52,7 +49,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH:-$(go env GOARCH)} \
     go build -trimpath -ldflags="-s -w" -o /out/wakehub-agent ./cmd/agent
 
 # Stage 3: Final Minimal Runtime Image
-FROM alpine:3.20
+FROM alpine:3.24
 # libcap 提供 setcap：给 /bin/ping 文件能力 cap_net_raw+ep。
 # 容器以非 root（USER wakehub）运行，cap_add 只把 CAP_NET_RAW 放进
 # bounding set，非 root 进程 exec 普通二进制时拿不到它（permitted 归零），

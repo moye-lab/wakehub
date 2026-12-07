@@ -17,6 +17,27 @@
 -- 分组（分组无删除接口，正常不应出现；防御性处理）。
 
 -- 遗留重复 MAC 去重：每组 MAC 只保留 rowid 最小（最早创建）的一行。
+--
+-- v0.4.1 修复：wake_tasks.device_id → devices(id) 是 ON DELETE CASCADE，
+-- 下面的去重 DELETE 与 DROP TABLE 重建都会级联删掉 wake_tasks 行
+-- （pre-005 库升级时全部唤醒任务静默丢失；已应用过 005 的库不受影响，
+-- 005 只对未应用过的库执行一次）。修法：去重前先把指向将被删除的
+-- 设备的任务改指到同 MAC 保留的那台设备；DROP TABLE 前把 wake_tasks
+-- 整表暂存，重建完成后再原样恢复。恢复时只恢复目标设备仍存在的行：
+-- 指向已不存在设备的孤儿行（只有绕过外键约束才可能产生）在旧逻辑里
+-- 本就无法执行，恢复时丢弃而不让整轮迁移失败。
+UPDATE wake_tasks SET device_id = (
+    SELECT keeper.id FROM devices keeper
+    WHERE keeper.mac = (SELECT mac FROM devices doomed WHERE doomed.id = wake_tasks.device_id)
+    ORDER BY keeper.rowid ASC LIMIT 1
+)
+WHERE device_id IN (
+    SELECT id FROM devices
+    WHERE rowid NOT IN (SELECT MIN(rowid) FROM devices GROUP BY mac)
+);
+
+CREATE TABLE wake_tasks_backup AS SELECT * FROM wake_tasks;
+
 DELETE FROM devices WHERE rowid NOT IN (
     SELECT MIN(rowid) FROM devices GROUP BY mac
 );
@@ -62,6 +83,11 @@ INSERT INTO devices_new (
 FROM devices;
 DROP TABLE devices;
 ALTER TABLE devices_new RENAME TO devices;
+
+-- 恢复暂存的 wake_tasks（见文件头 v0.4.1 说明）。
+INSERT INTO wake_tasks SELECT * FROM wake_tasks_backup b
+WHERE EXISTS (SELECT 1 FROM devices d WHERE d.id = b.device_id);
+DROP TABLE wake_tasks_backup;
 
 -- 重建后索引须重建（随旧表一并删除）；另加 MAC 唯一索引。
 CREATE INDEX IF NOT EXISTS idx_devices_agent_id ON devices(agent_id);
