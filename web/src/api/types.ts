@@ -1,5 +1,6 @@
 // WakeHub v0.2.0 API 数据模型（契约 docs/contract-v0.2.0.md）。
 // 字段名与后端 Go 结构体的 json tag 逐一对应；后端若改字段，此处须同步改。
+import { getLocaleTag } from '../locales'
 
 export interface Envelope<T> {
   code: number
@@ -85,8 +86,11 @@ export interface Network {
 
 // 网络显示名：名字与网段相同时只显示名字，避免 "网络 192.168.1.0/24（192.168.1.0/24）"
 // 之类的重复（v0.2.10：009 迁移把种子网络改名为 CIDR 本身后，名字即网段）。
+// 括号按当前语言取半角/全角（en 用 ()，zh 用（））。
 export function formatNetworkLabel(n: Network): string {
-  return n.cidr && n.cidr !== n.name ? `${n.name}（${n.cidr}）` : n.name
+  if (!n.cidr || n.cidr === n.name) return n.name
+  const parens: [string, string] = getLocaleTag() === 'en-US' ? ['(', ')'] : ['（', '）']
+  return `${n.name}${parens[0]}${n.cidr}${parens[1]}`
 }
 
 // “使用 sudo 关机”开关是否适用（v0.2.12）：只对 SSH 适配器的 Linux 目标
@@ -96,20 +100,20 @@ export function sshSudoApplies(sleepType: string, sshOs: string): boolean {
   return sleepType === 'ssh' && sshOs === 'linux'
 }
 
-export const DEVICE_TYPES: Array<{ value: DeviceType; label: string }> = [
-  { value: 'pc', label: '电脑' },
-  { value: 'server', label: '服务器' },
-  { value: 'nas', label: 'NAS' },
-  { value: 'raspberry_pi', label: '树莓派' },
-  { value: 'tv_box', label: '电视盒子' },
-  { value: 'router', label: '路由器' },
-  { value: 'other', label: '其他' },
+export const DEVICE_TYPES: Array<{ value: DeviceType; labelKey: string }> = [
+  { value: 'pc', labelKey: 'devices.typePc' },
+  { value: 'server', labelKey: 'devices.typeServer' },
+  { value: 'nas', labelKey: 'devices.typeNas' },
+  { value: 'raspberry_pi', labelKey: 'devices.typeRaspberryPi' },
+  { value: 'tv_box', labelKey: 'devices.typeTvBox' },
+  { value: 'router', labelKey: 'devices.typeRouter' },
+  { value: 'other', labelKey: 'devices.typeOther' },
 ]
 
-export const STATUS_METHODS: Array<{ value: StatusMethod; label: string }> = [
-  { value: 'ping', label: 'Ping 检测' },
-  { value: 'tcp', label: 'TCP 端口检测' },
-  { value: 'arp', label: 'ARP 表检测' },
+export const STATUS_METHODS: Array<{ value: StatusMethod; labelKey: string }> = [
+  { value: 'ping', labelKey: 'devices.checkPing' },
+  { value: 'tcp', labelKey: 'devices.checkTcp' },
+  { value: 'arp', labelKey: 'devices.checkArp' },
 ]
 
 export interface Group {

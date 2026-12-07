@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api } from '../api'
 import { ApiError, type LogEntry } from '../api/types'
+import { t } from '../locales'
 
 export interface LogFilters {
   action: string
@@ -57,7 +58,7 @@ export const useLogsStore = defineStore('logs', () => {
       total.value = data.total
       page.value = data.page
     } catch (e) {
-      error.value = e instanceof ApiError ? e.message : '加载操作日志失败'
+      error.value = e instanceof ApiError ? e.message : t('logs.loadFailed')
     } finally {
       loading.value = false
     }

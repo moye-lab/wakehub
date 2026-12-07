@@ -1,8 +1,12 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
+import { initLocale } from './locales'
 import { router } from './router'
 import './style.css'
+
+// 语言须在首渲染前定好（与主题同理），避免先闪一种语言再切换。
+initLocale()
 
 const app = createApp(App)
 app.use(createPinia())

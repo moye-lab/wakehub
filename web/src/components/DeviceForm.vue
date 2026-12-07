@@ -2,22 +2,22 @@
   <div class="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 sm:items-center sm:p-4" @click.self="close">
     <div role="dialog" aria-modal="true" class="card max-h-[92vh] w-full max-w-2xl overflow-y-auto p-5">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-semibold">{{ editing ? '编辑设备' : '新增设备' }}</h2>
-        <button class="btn-ghost min-h-[44px] min-w-[44px]" @click="close" aria-label="关闭">✕</button>
+        <h2 class="text-lg font-semibold">{{ editing ? t('forms.editDevice') : t('forms.addDevice') }}</h2>
+        <button class="btn-ghost min-h-[44px] min-w-[44px]" @click="close" :aria-label="t('common.close')">✕</button>
       </div>
 
       <form class="mt-4 space-y-5" @submit.prevent="submit">
         <!-- 基础信息 -->
         <fieldset>
-          <legend class="mb-2 text-sm font-semibold">基础信息</legend>
+          <legend class="mb-2 text-sm font-semibold">{{ t('forms.basicInfo') }}</legend>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label class="field">
-              <span>设备名称 *</span>
-              <input v-model="form.name" class="input" required maxlength="64" placeholder="如 LAN-29" />
+              <span>{{ t('forms.name') }} *</span>
+              <input v-model="form.name" class="input" required maxlength="64" :placeholder="t('forms.namePlaceholder')" />
               <span v-if="errors.name" class="field-error">{{ errors.name }}</span>
             </label>
             <label class="field">
-              <span>MAC 地址 *</span>
+              <span>{{ t('forms.mac') }} *</span>
               <input
                 v-model="macInput"
                 class="input font-mono"
@@ -30,29 +30,29 @@
               <span v-if="errors.mac" class="field-error">{{ errors.mac }}</span>
             </label>
             <label class="field">
-              <span>局域网 IP</span>
-              <input v-model="form.ip" class="input font-mono" placeholder="如 192.168.1.29（可空）" inputmode="decimal" />
+              <span>{{ t('forms.ip') }}</span>
+              <input v-model="form.ip" class="input font-mono" :placeholder="t('forms.ipPlaceholder')" inputmode="decimal" />
               <span v-if="errors.ip" class="field-error">{{ errors.ip }}</span>
             </label>
             <label class="field">
-              <span>类型</span>
+              <span>{{ t('forms.type') }}</span>
               <select v-model="form.device_type" class="input">
-                <option v-for="t in DEVICE_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
+                <option v-for="dt in DEVICE_TYPES" :key="dt.value" :value="dt.value">{{ t(dt.labelKey) }}</option>
               </select>
             </label>
             <label class="field">
-              <span>所属分组</span>
+              <span>{{ t('forms.group') }}</span>
               <select v-model="form.group_id" class="input">
                 <option v-for="g in devices.groups" :key="g.id" :value="g.id">{{ g.name }}</option>
               </select>
               <span v-if="errors.group_id" class="field-error">{{ errors.group_id }}</span>
             </label>
             <label class="field">
-              <span>执行 Agent *</span>
+              <span>{{ t('forms.agent') }} *</span>
               <select v-model="form.agent_id" class="input" required>
-                <option value="" disabled>请选择 Agent</option>
+                <option value="" disabled>{{ t('forms.agentPlaceholder') }}</option>
                 <option v-for="a in approvedAgents" :key="a.id" :value="a.id">
-                  {{ a.name }}（{{ a.id }}）{{ a.status === 'connected' ? '' : ' · 离线' }}
+                  {{ a.name }}（{{ a.id }}）{{ a.status === 'connected' ? '' : t('forms.agentOffline') }}
                 </option>
               </select>
               <span v-if="agentOfflineWarning" class="field-hint text-amber-600 dark:text-amber-400">
@@ -62,14 +62,14 @@
               <span v-if="errors.agent_id" class="field-error">{{ errors.agent_id }}</span>
             </label>
             <label class="field">
-              <span>所属网络</span>
+              <span>{{ t('forms.network') }}</span>
               <select v-model="form.network_id" class="input">
-                <option value="">自动（跟随 Agent）</option>
+                <option value="">{{ t('forms.networkAuto') }}</option>
                 <option v-for="n in devices.networks" :key="n.id" :value="n.id">
                   {{ formatNetworkLabel(n) }}
                 </option>
               </select>
-              <span class="field-hint">MAC 唯一范围为网络内；同一 MAC 可在不同网络各建一台</span>
+              <span class="field-hint">{{ t('forms.networkMacScope') }}</span>
               <span v-if="networkMismatchWarning" class="field-hint text-amber-600 dark:text-amber-400">
                 ⚠ {{ networkMismatchWarning }}
               </span>
@@ -78,25 +78,25 @@
           </div>
           <label class="mt-3 flex items-center gap-2 text-sm">
             <input v-model="form.enabled" type="checkbox" class="h-5 w-5 accent-blue-600" />
-            启用该设备（禁用后唤醒/检测/睡眠均跳过）
+            {{ t('forms.enableDevice') }}
           </label>
           <label class="field mt-3">
-            <span>备注（最多 500 字）</span>
-            <input v-model="form.remark" class="input" maxlength="500" placeholder="可选" />
+            <span>{{ t('forms.remark') }}</span>
+            <input v-model="form.remark" class="input" maxlength="500" :placeholder="t('common.optional')" />
           </label>
         </fieldset>
 
         <!-- 唤醒配置 -->
         <fieldset>
-          <legend class="mb-2 text-sm font-semibold">唤醒配置</legend>
+          <legend class="mb-2 text-sm font-semibold">{{ t('forms.wakeConfig') }}</legend>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label class="field">
-              <span>广播地址</span>
+              <span>{{ t('forms.broadcast') }}</span>
               <input v-model="form.broadcast_address" class="input font-mono" placeholder="255.255.255.255" />
               <span v-if="errors.broadcast_address" class="field-error">{{ errors.broadcast_address }}</span>
             </label>
             <label class="field">
-              <span>WOL 端口（1–65535）</span>
+              <span>{{ t('forms.wolPort') }}</span>
               <input v-model.number="form.wol_port" class="input" type="number" min="1" max="65535" />
               <span v-if="errors.wol_port" class="field-error">{{ errors.wol_port }}</span>
             </label>
@@ -105,18 +105,18 @@
 
         <!-- 状态检测 -->
         <fieldset>
-          <legend class="mb-2 text-sm font-semibold">状态检测</legend>
+          <legend class="mb-2 text-sm font-semibold">{{ t('forms.checkConfig') }}</legend>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label class="field">
-              <span>检测方式</span>
+              <span>{{ t('forms.checkMethod') }}</span>
               <select v-model="form.status_method" class="input">
-                <option v-for="m in STATUS_METHODS" :key="m.value" :value="m.value">{{ m.label }}</option>
+                <option v-for="m in STATUS_METHODS" :key="m.value" :value="m.value">{{ t(m.labelKey) }}</option>
               </select>
             </label>
             <label class="field">
-              <span>TCP 检测端口（1–65535）</span>
+              <span>{{ t('forms.checkPort') }}</span>
               <input v-model.number="form.status_port" class="input" type="number" min="1" max="65535" />
-              <span class="field-hint">仅 TCP 检测使用；端口关闭不等于设备关机</span>
+              <span class="field-hint">{{ t('forms.checkPortHint') }}</span>
               <span v-if="errors.status_port" class="field-error">{{ errors.status_port }}</span>
             </label>
           </div>
@@ -124,60 +124,58 @@
 
         <!-- 远程关机 -->
         <fieldset>
-          <legend class="mb-2 text-sm font-semibold">远程关机 / 睡眠</legend>
+          <legend class="mb-2 text-sm font-semibold">{{ t('forms.sleepConfig') }}</legend>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label class="field">
-              <span>关机适配器</span>
+              <span>{{ t('forms.sleepAdapter') }}</span>
               <select v-model="form.sleep_type" class="input">
-                <option value="none">不启用</option>
-                <option value="http_sol">HTTP Sleep-on-LAN</option>
-                <option value="ssh">SSH 关机（Linux / Windows）</option>
+                <option value="none">{{ t('forms.sleepNone') }}</option>
+                <option value="http_sol">{{ t('forms.sleepHttp') }}</option>
+                <option value="ssh">{{ t('forms.sleepSsh') }}</option>
               </select>
             </label>
             <label v-if="form.sleep_type === 'http_sol'" class="field">
-              <span>睡眠端点 *</span>
+              <span>{{ t('forms.sleepEndpoint') }} *</span>
               <input v-model="form.sleep_endpoint" class="input font-mono" placeholder="http://192.168.1.29:8009" />
-              <span class="field-hint">仅限局域网地址；http 端点未加密，请优先用 https</span>
+              <span class="field-hint">{{ t('forms.sleepEndpointHint') }}</span>
               <span v-if="errors.sleep_endpoint" class="field-error">{{ errors.sleep_endpoint }}</span>
             </label>
             <template v-if="form.sleep_type === 'ssh'">
               <label class="field">
-                <span>目标系统</span>
+                <span>{{ t('forms.sshOs') }}</span>
                 <select v-model="form.ssh_os" class="input">
-                  <option value="linux">Linux（NAS / 迷你主机 / 虚拟机 等）</option>
-                  <option value="windows">Windows（需开启 OpenSSH Server）</option>
+                  <option value="linux">{{ t('forms.sshOsLinux') }}</option>
+                  <option value="windows">{{ t('forms.sshOsWindows') }}</option>
                 </select>
               </label>
               <label class="field">
-                <span>SSH 用户 *</span>
-                <input v-model="form.ssh_user" class="input" placeholder="如 root 或NAS管理员账号" />
+                <span>{{ t('forms.sshUser') }} *</span>
+                <input v-model="form.ssh_user" class="input" :placeholder="t('forms.sshUserPlaceholder')" />
                 <span v-if="errors.ssh_user" class="field-error">{{ errors.ssh_user }}</span>
               </label>
               <label class="field">
-                <span>SSH 密码 {{ editing ? '' : '*' }}</span>
+                <span>{{ t('forms.sshPassword') }} {{ editing ? '' : '*' }}</span>
                 <input
                   v-model="form.ssh_password"
                   type="password"
                   class="input"
-                  :placeholder="editing ? '留空表示保持原密码' : '必填'"
+                  :placeholder="editing ? t('forms.sshPasswordPlaceholderEdit') : t('common.required')"
                   autocomplete="new-password"
                 />
                 <span class="field-hint">
-                  密码只存加密后的密文；改密码后需重新信任主机；{{
-                    form.ssh_os === 'windows' ? '目标须开启 OpenSSH Server，用 Windows 登录密码' : '目标须为 Linux 且 SSH 已开启'
-                  }}
+                  {{ t('forms.sshPasswordHint', { osHint: form.ssh_os === 'windows' ? t('forms.sshPasswordHintWindows') : t('forms.sshPasswordHintLinux') }) }}
                 </span>
                 <span v-if="errors.ssh_password" class="field-error">{{ errors.ssh_password }}</span>
               </label>
               <label v-if="form.ssh_os === 'linux'" class="field check">
                 <input v-model="form.ssh_use_sudo" type="checkbox" />
-                <span>使用 sudo 执行关机命令</span>
+                <span>{{ t('forms.sshUseSudo') }}</span>
                 <span class="field-hint">
-                  飞牛等 NAS 上普通用户无权关机时勾选：WakeHub 用上面已存的 SSH 密码提权，目标机无需写规则；不勾选时关机失败会直接报错
+                  {{ t('forms.sshUseSudoHint') }}
                 </span>
               </label>
               <label class="field">
-                <span>SSH 端口（1–65535）</span>
+                <span>{{ t('forms.sshPort') }}</span>
                 <input v-model.number="form.ssh_port" class="input" type="number" min="1" max="65535" />
                 <span v-if="errors.ssh_port" class="field-error">{{ errors.ssh_port }}</span>
               </label>
@@ -190,9 +188,9 @@
         </div>
 
         <div class="flex justify-end gap-2">
-          <button type="button" class="btn-secondary min-h-[44px]" @click="close">取消</button>
+          <button type="button" class="btn-secondary min-h-[44px]" @click="close">{{ t('common.cancel') }}</button>
           <button type="submit" class="btn-primary min-h-[44px]" :disabled="submitting">
-            {{ submitting ? '保存中…' : editing ? '保存修改' : '新增设备' }}
+            {{ submitting ? t('forms.saving') : editing ? t('forms.saveChanges') : t('forms.addDevice') }}
           </button>
         </div>
       </form>
@@ -204,6 +202,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { api } from '../api'
 import { ApiError, DEVICE_TYPES, formatNetworkLabel, sshSudoApplies, STATUS_METHODS, type Device, type Network } from '../api/types'
+import { getLocaleTag, t } from '../locales'
 import { useAgentsStore } from '../stores/agents'
 import { useDevicesStore } from '../stores/devices'
 import { useUiStore } from '../stores/ui'
@@ -249,13 +248,13 @@ const approvedAgents = computed(() => agents.items.filter((a) => a.status !== 'p
 const macHint = computed(() => {
   if (!macInput.value) return ''
   if (isValidMac(macInput.value)) return ''
-  return 'MAC 格式：AA:BB:CC:DD:EE:FF（输入时自动补冒号）'
+  return t('forms.macHint')
 })
 
 const agentOfflineWarning = computed(() => {
   if (!form.agent_id) return ''
   const a = agents.items.find((x) => x.id === form.agent_id)
-  if (a && a.status !== 'connected') return `目标 Agent ${a.name} 当前离线，设备已创建但暂时无法唤醒`
+  if (a && a.status !== 'connected') return t('forms.agentOfflineWarning', { name: a.name })
   return ''
 })
 
@@ -291,11 +290,12 @@ const agentNetworkHint = computed(() => {
   const a = selectedAgent.value
   if (!a) return ''
   const parts: string[] = []
+  const listSep = getLocaleTag() === 'zh-CN' ? '、' : ', '
   if (agentNetworks.value.length > 0) {
-    parts.push('管理网络：' + agentNetworks.value.map((n) => formatNetworkLabel(n)).join('、'))
+    parts.push(t('forms.agentManagedNetworks', { networks: agentNetworks.value.map((n) => formatNetworkLabel(n)).join(listSep) }))
   }
-  if (a.subnet) parts.push(`上报网段 ${a.subnet}`)
-  return parts.length ? `该 Agent ${parts.join('，')}` : ''
+  if (a.subnet) parts.push(t('forms.agentReportedSubnet', { subnet: a.subnet }))
+  return parts.length ? t('forms.agentHint', { parts: parts.join(getLocaleTag() === 'zh-CN' ? '，' : ', ') }) : ''
 })
 
 // 显式选了 Agent 不管理的网络时提醒（服务端下发睡眠会按问题 7 拦截）。
@@ -303,7 +303,7 @@ const networkMismatchWarning = computed(() => {
   if (!form.network_id || !form.agent_id) return ''
   if (agentNetworks.value.length === 0) return ''
   if (agentNetworks.value.some((n) => n.id === form.network_id)) return ''
-  return '该 Agent 不管理所选网络，睡眠可能被范围校验拦截，建议选自动（跟随 Agent）'
+  return t('forms.networkMismatchWarning')
 })
 
 function onMacInput() {
@@ -314,20 +314,20 @@ function onMacInput() {
 
 function validateLocal(): boolean {
   Object.keys(errors).forEach((k) => delete errors[k])
-  if (!form.name.trim()) errors.name = '设备名称不能为空'
-  if (!isValidMac(form.mac)) errors.mac = 'MAC 地址格式错误，应为 AA:BB:CC:DD:EE:FF'
-  if (form.ip && !isValidIPv4(form.ip)) errors.ip = 'IP 地址格式错误'
-  if (!form.agent_id) errors.agent_id = '请选择执行 Agent'
-  if (!isValidPort(form.wol_port)) errors.wol_port = 'WOL 端口须在 1–65535 之间'
-  if (!isValidPort(form.status_port)) errors.status_port = '检测端口须在 1–65535 之间'
-  if (form.broadcast_address && !isValidIPv4(form.broadcast_address)) errors.broadcast_address = '广播地址格式错误'
-  if (form.sleep_type === 'http_sol' && !form.sleep_endpoint.trim()) errors.sleep_endpoint = '启用 HTTP 关机时须填写睡眠端点'
+  if (!form.name.trim()) errors.name = t('forms.errNameRequired')
+  if (!isValidMac(form.mac)) errors.mac = t('forms.errMacInvalid')
+  if (form.ip && !isValidIPv4(form.ip)) errors.ip = t('forms.errIpInvalid')
+  if (!form.agent_id) errors.agent_id = t('forms.errAgentRequired')
+  if (!isValidPort(form.wol_port)) errors.wol_port = t('forms.errWolPort')
+  if (!isValidPort(form.status_port)) errors.status_port = t('forms.errCheckPort')
+  if (form.broadcast_address && !isValidIPv4(form.broadcast_address)) errors.broadcast_address = t('forms.errBroadcastInvalid')
+  if (form.sleep_type === 'http_sol' && !form.sleep_endpoint.trim()) errors.sleep_endpoint = t('forms.errSleepEndpoint')
   if (form.sleep_type === 'ssh') {
-    if (!form.ssh_user.trim()) errors.ssh_user = '启用 SSH 关机时须填写 SSH 用户'
-    if (!isValidPort(form.ssh_port)) errors.ssh_port = 'SSH 端口须在 1–65535 之间'
+    if (!form.ssh_user.trim()) errors.ssh_user = t('forms.errSshUser')
+    if (!isValidPort(form.ssh_port)) errors.ssh_port = t('forms.errSshPort')
     // 编辑时密码留空表示保持原密码；但尚未存过密码时必须填。
     if (!form.ssh_password && (!editing.value || !props.editing?.ssh_password_set)) {
-      errors.ssh_password = '启用 SSH 关机时须填写 SSH 密码'
+      errors.ssh_password = t('forms.errSshPassword')
     }
   }
   return Object.keys(errors).length === 0
@@ -346,10 +346,10 @@ async function submit() {
     let warnings: string[] = []
     if (editing.value && props.editing) {
       ;({ warnings } = await devices.update(props.editing.id, body))
-      ui.toast('设备已更新', 'success')
+      ui.toast(t('forms.updated'), 'success')
     } else {
       ;({ warnings } = await devices.create(body))
-      ui.toast('设备已添加', 'success')
+      ui.toast(t('forms.created'), 'success')
     }
     for (const w of warnings) ui.toast(w, 'info')
     emit('saved')
@@ -359,7 +359,7 @@ async function submit() {
       for (const fe of e.errors) errors[fe.field] = fe.message
       if (e.errors.length === 0) generalError.value = e.message
     } else {
-      generalError.value = '保存失败，请稍后重试'
+      generalError.value = t('forms.saveFailed')
     }
   } finally {
     submitting.value = false

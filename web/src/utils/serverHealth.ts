@@ -5,6 +5,7 @@
 // 抽成纯函数，便于 vitest 用 stub 的 dashboard 覆盖 成功→失败→恢复 全程。
 import { computed, ref } from 'vue'
 import type { DashboardStats } from '../api/types'
+import { t } from '../locales'
 
 function formatHHmm(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
@@ -28,10 +29,10 @@ export function createServerHealth(
   const healthText = computed(() => {
     if (serverStatus.value === null) return ''
     if (serverStatus.value !== 'ok') {
-      return lastHealthyAt.value ? `服务异常 · 上次正常 ${formatHHmm(lastHealthyAt.value)}` : '服务异常'
+      return lastHealthyAt.value ? t('common.serviceErrorLastOk', { time: formatHHmm(lastHealthyAt.value) }) : t('common.serviceError')
     }
-    if (dbStatus.value !== 'ok') return '数据库异常'
-    return '服务正常'
+    if (dbStatus.value !== 'ok') return t('common.dbError')
+    return t('common.serviceOk')
   })
 
   async function loadServerInfo() {

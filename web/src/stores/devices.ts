@@ -4,6 +4,7 @@ import { defineStore } from 'pinia'
 import { reactive, ref } from 'vue'
 import { api } from '../api'
 import { ApiError, type BatchWakeResult, type CheckResult, type Device, type Group, type Network, type WakeResult } from '../api/types'
+import { t } from '../locales'
 
 export const useDevicesStore = defineStore('devices', () => {
   const items = ref<Device[]>([])
@@ -49,7 +50,7 @@ export const useDevicesStore = defineStore('devices', () => {
       total.value = data.total
       page.value = data.page
     } catch (e) {
-      error.value = e instanceof ApiError ? e.message : '加载设备失败'
+      error.value = e instanceof ApiError ? e.message : t('devices.loadFailed')
     } finally {
       loading.value = false
     }

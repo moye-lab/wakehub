@@ -1,10 +1,14 @@
 // 定时任务动作选项与请求体组装（v0.3.2 起开放 sleep 定时关机）。
 // 抽成纯函数，便于 vitest 覆盖动作透传与默认值；组件只负责绑定。
+import { t } from '../locales'
 
-export const ACTION_OPTIONS = [
-  { value: 'wake', label: '唤醒' },
-  { value: 'sleep', label: '睡眠（关机）' },
-] as const
+/** 动作选项（每次调用取当前语言的文案，语言切换后重新取）。 */
+export function getActionOptions(): Array<{ value: ScheduleAction; label: string }> {
+  return [
+    { value: 'wake', label: t('tasks.actionWake') },
+    { value: 'sleep', label: t('tasks.actionSleep') },
+  ]
+}
 
 export type ScheduleAction = 'wake' | 'sleep'
 
@@ -22,7 +26,7 @@ export interface ScheduleFormInput {
 
 // actionLabel 返回任务动作的展示文案（任务列表徽标用）。
 export function actionLabel(action: string): string {
-  return action === 'sleep' ? '睡眠（关机）' : '唤醒'
+  return action === 'sleep' ? t('tasks.actionSleep') : t('tasks.actionWake')
 }
 
 /**

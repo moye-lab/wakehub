@@ -5,6 +5,7 @@ import { defineStore } from 'pinia'
 import { reactive, ref } from 'vue'
 import { api } from '../api'
 import { ApiError, type DiscoveredDevice, type ScanImportResult, type ScanTask } from '../api/types'
+import { t } from '../locales'
 
 export const useScanStore = defineStore('scan', () => {
   const current = ref<ScanTask | null>(null)
@@ -77,7 +78,7 @@ export const useScanStore = defineStore('scan', () => {
       recent.value = data.items
       recentRefreshedAt.value = new Date().toISOString()
     } catch (e) {
-      error.value = e instanceof ApiError ? e.message : '加载最近扫描失败'
+      error.value = e instanceof ApiError ? e.message : t('scan.loadRecentFailed')
     } finally {
       recentLoading.value = false
     }

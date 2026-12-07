@@ -4,6 +4,7 @@ import { defineStore } from 'pinia'
 import { reactive, ref } from 'vue'
 import { api } from '../api'
 import { ApiError, type Agent } from '../api/types'
+import { t } from '../locales'
 
 export const useAgentsStore = defineStore('agents', () => {
   const items = ref<Agent[]>([])
@@ -23,7 +24,7 @@ export const useAgentsStore = defineStore('agents', () => {
     try {
       items.value = await api.listAgents()
     } catch (e) {
-      error.value = e instanceof ApiError ? e.message : '加载 Agent 失败'
+      error.value = e instanceof ApiError ? e.message : t('agents.loadFailed')
     } finally {
       loading.value = false
     }

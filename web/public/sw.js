@@ -7,6 +7,11 @@
 const CACHE_NAME = 'wakehub-shell-v1';
 const PRECACHE = ['/', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png'];
 
+// Service Worker 没有 localStorage，按浏览器语言选离线提示语。
+const OFFLINE_MSG = (self.navigator.language || '').toLowerCase().startsWith('zh')
+  ? 'WakeHub 当前处于离线状态，设备操作需连接服务端确认。'
+  : 'WakeHub is currently offline. Device actions need a connection to the server to confirm.';
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)).catch(() => {
@@ -41,7 +46,7 @@ self.addEventListener('fetch', (event) => {
           caches.match('/').then(
             (cached) =>
               cached ||
-              new Response('WakeHub 当前处于离线状态，设备操作需连接服务端确认。', {
+              new Response(OFFLINE_MSG, {
                 headers: { 'Content-Type': 'text/plain; charset=utf-8' },
               }),
           ),
