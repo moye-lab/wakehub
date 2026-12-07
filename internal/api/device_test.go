@@ -121,25 +121,53 @@ func (fa *fakeAgent) writeJSON(v any) error {
 	return fa.conn.WriteJSON(v)
 }
 
+// fakeAgentMaxConcurrentTasks 是 fakeAgent 的单连接任务并发上限，
+// 与真实 Agent（internal/agent/client.go 的 maxConcurrentTasks）
+// 保持一致：超限直接回 "agent busy"，不排队。
+const fakeAgentMaxConcurrentTasks = 8
+
 func (fa *fakeAgent) run() {
 	defer close(fa.done)
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, fakeAgentMaxConcurrentTasks)
 	for {
 		var msg agent.Message
 		if err := fa.conn.ReadJSON(&msg); err != nil {
-			return
+			break
 		}
 		switch msg.Type {
 		case "wake", "check", "scan", "sleep":
-			var res agent.ResultPayload
-			if fa.reply != nil {
-				res = fa.reply(msg)
-			} else {
-				res = agent.ExecuteRawTask(context.Background(), msg.Type, msg.Payload)
+			// 与真实 Agent 一致：每条任务独立协程执行、信号量限流，
+			// 满了直接回 agent busy（绝不能在读循环里同步执行——
+			// 那会把服务端 6 路并发探测串行化：254 台 × 单台探测
+			// 耗时，dial 超时 250ms 时约 63s，超过测试 60s 期限，
+			// CI 2026-12-07 run 47768837525 即因此失败，
+			// 而沙箱内 dial 瞬时失败（operation not permitted）
+			// 才掩盖了这个问题）。
+			select {
+			case sem <- struct{}{}:
+			default:
+				raw, _ := json.Marshal(agent.ResultPayload{Success: false, Error: "agent busy"})
+				_ = fa.writeJSON(agent.Message{ID: msg.ID, Type: "result", Payload: raw})
+				continue
 			}
-			raw, _ := json.Marshal(res)
-			_ = fa.writeJSON(agent.Message{ID: msg.ID, Type: "result", Payload: raw})
+			wg.Add(1)
+			go func(msg agent.Message) {
+				defer wg.Done()
+				defer func() { <-sem }()
+				var res agent.ResultPayload
+				if fa.reply != nil {
+					res = fa.reply(msg)
+				} else {
+					res = agent.ExecuteRawTask(context.Background(), msg.Type, msg.Payload)
+				}
+				raw, _ := json.Marshal(res)
+				_ = fa.writeJSON(agent.Message{ID: msg.ID, Type: "result", Payload: raw})
+			}(msg)
 		}
 	}
+	// 连接断开后等在途任务回包完再关 done（心跳协程随之退出）。
+	wg.Wait()
 }
 
 func (fa *fakeAgent) close() {
