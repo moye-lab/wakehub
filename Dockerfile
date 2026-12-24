@@ -33,7 +33,7 @@ RUN npm run build
 
 # Stage 2: Build Go Server & Agent Binaries
 ARG GOPROXY=https://goproxy.cn,direct
-FROM golang:1.26-alpine AS go-builder
+FROM golang:1.27-alpine AS go-builder
 ARG GOPROXY
 ENV GOPROXY=${GOPROXY}
 ARG TARGETARCH
