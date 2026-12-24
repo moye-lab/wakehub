@@ -49,7 +49,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH:-$(go env GOARCH)} \
     go build -trimpath -ldflags="-s -w" -o /out/wakehub-agent ./cmd/agent
 
 # Stage 3: Final Minimal Runtime Image
-FROM alpine:3.24
+FROM alpine:3.25
 # libcap 提供 setcap：给 /bin/ping 文件能力 cap_net_raw+ep。
 # 容器以非 root（USER wakehub）运行，cap_add 只把 CAP_NET_RAW 放进
 # bounding set，非 root 进程 exec 普通二进制时拿不到它（permitted 归零），
