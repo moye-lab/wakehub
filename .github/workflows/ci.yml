@@ -1,0 +1,124 @@
+# WakeHub — 持续集成：推送与 PR 时跑全部测试与静态检查。
+#
+# 触发：push 与 pull_request 到 main。只做检查，不构建、不推送镜像
+# （镜像发布仍由 docker-publish.yml 在 v* tag 推送时负责）。
+# Go 与 Node 版本与 Dockerfile 基础镜像对齐：Go 1.26、Node 24。
+#
+# 结构：backend、frontend 与 scripts 是三个独立并行作业。后端测试
+# 失败时前端作业仍会照常跑并单独上报（v0.4.1 的单作业结构里
+# go test 一失败，npm ci / typecheck / test / build 全被跳过，
+# 前端验证静默缺失——这正是 v0.4.1 CI 漏掉前端的原因）。
+# scripts 作业跑备份/恢复与 entrypoint 的 shell 回归测试（v0.4.3）。
+
+name: CI
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+
+      - name: gofmt
+        run: |
+          out="$(gofmt -l .)"
+          if [ -n "$out" ]; then
+            echo "::error::gofmt 发现未格式化文件：$out"
+            exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test
+        run: go test ./...
+
+      - name: go test -race
+        run: go test -race ./...
+
+      # go.mod / go.sum 必须与代码一致（v0.4.3）。
+      - name: go mod tidy 无差异
+        run: |
+          go mod tidy
+          git diff --exit-code go.mod go.sum
+
+      # 依赖漏洞扫描（v0.4.3）：只报告代码实际可达的漏洞，误报很少。
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: npm ci
+        working-directory: web
+        run: npm ci
+
+      - name: typecheck
+        working-directory: web
+        run: npm run typecheck
+
+      - name: npm test
+        working-directory: web
+        run: npm test
+
+      - name: npm run build
+        working-directory: web
+        run: npm run build
+
+      # 生产依赖的已知漏洞报告（v0.4.3）；先作为提示，不阻断合并。
+      - name: npm audit
+        working-directory: web
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+
+  # shell 脚本回归测试（v0.4.3）：备份/恢复往返与单容器 entrypoint
+  # 的属主/降权/密钥落盘行为。两支脚本都不需要 Docker 守护进程
+  # （backup 测试走本地文件路径，entrypoint 测试用桩进程）。
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 只依赖 python3（ubuntu-latest 自带），无需 root。
+      - name: test-backup-restore.sh
+        run: bash scripts/test-backup-restore.sh
+
+      # test-entrypoint.sh 须以 root 运行（建 wakehub 用户、chown），
+      # GitHub 托管 runner 的 sudo 免密。注意不能直接在检出目录里跑：
+      # 脚本的“反向验证”拿 git HEAD 里的 entrypoint 当旧版对照，
+      # 那是开发期（改动未提交时）的用法；CI 里 HEAD 就是当前代码，
+      # 旧版与新版相同，反向验证必然误报。用 git archive 导出一份
+      # 不含 .git 的副本再跑，脚本会跳过反向验证、只跑三路主场景，
+      # 测的仍是当前提交的 entrypoint。
+      - name: test-entrypoint.sh
+        run: |
+          work="$(mktemp -d)"
+          git archive HEAD | tar -x -C "$work"
+          sudo bash "$work/scripts/test-entrypoint.sh"
