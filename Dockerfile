@@ -22,7 +22,7 @@
 
 # Stage 1: Build Vue 3 Web UI
 ARG NPM_REGISTRY=https://registry.npmmirror.com
-FROM node:24-alpine AS web-builder
+FROM node:26-alpine AS web-builder
 ARG NPM_REGISTRY
 WORKDIR /build/web
 # 先只拷清单文件做 npm ci（可复现；不要用 npm install），再拷源码。
