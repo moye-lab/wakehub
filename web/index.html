@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover + Safe Area（审计第 22 项）；interactive-widget 让 Android 弹键盘时改布局高度（iOS 走 visualViewport 监听，见 TerminalView） -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#141a20" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- 主题初始化放在同源静态文件里（CSP 不允许内联脚本）；同步加载，避免首屏闪烁。 -->
+    <script src="/theme-init.js"></script>
+    <title>WakeHub</title>
+  </head>
+  <body class="antialiased">
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
