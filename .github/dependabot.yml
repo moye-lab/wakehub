@@ -1,0 +1,20 @@
+# 依赖自动更新（v0.4.3）：每周一检查，按生态分组，避免 PR 刷屏。
+# golang.org/x/crypto（SSH）与 modernc.org/sqlite 在这里能第一时间收到安全更新。
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups:
+      go-deps: { patterns: ['*'] }
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly, day: monday }
+    groups:
+      web-deps: { patterns: ['*'] }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
